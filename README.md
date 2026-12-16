@@ -330,7 +330,8 @@ node tools\release\build-release.mjs full        # 只生成完整包
 
 这里把来源掰开说清楚，免得误会：
 
-- 🖌️ **大头素材**（`assets/mavis-avatar.png` 与正常 / 开心 / 告急三套表情）是**让哈基米改图生成的**
+- 🖌️ **大头图**（`assets/mavis-avatar.png`）是**让哈基米改图生成的**
+- 😄 **表情图**（`assets/mavis-avatar-happy.png`、`assets/mavis-avatar-alert.png`）是**小大老师自己生成的**
 - 🖼️ **立绘**（`pages/pet/mavis.png`，桌面桌宠用的全身像）**来自 ZipZipPipe**
 - 💻 **代码**（挂件、补丁器、两个 Skill、打包脚本）是**小大老师（本项目作者）自己写的**
 
@@ -339,7 +340,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 ## 授权
 
 `icon.png` 由作者提供；其余代码与文档随包 as-is 分发。
-立绘 `pages/pet/mavis.png` 来自 **ZipZipPipe**，大头与三套表情素材由 **哈基米** 改图生成 —— 详见上面的「灵感来源 · 致谢」。
+立绘 `pages/pet/mavis.png` 来自 **ZipZipPipe**，大头图 `assets/mavis-avatar.png` 由 **哈基米** 改图生成，表情图由 **小大老师** 自己生成 —— 详见上面的「灵感来源 · 致谢」。
 
 包内不含任何 API Key、Token 或账号凭据，额度数据一律从本机登录态读取。
 

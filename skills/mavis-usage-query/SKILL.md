@@ -156,8 +156,15 @@ Agent 自己退出等于自杀。所以**只能由用户本人执行**，Agent �
 
 ## 桌面桌宠（可选形态，默认关闭）
 
-`appearance/appearance.json` 的 `pages` 目前为空数组；把它写成
-`[ { "slot": "pet", "entry": "pages/pet/index.html", "label": "Mavis 大头" } ]` 并重启 Code 才会开启独立透明置顶小窗。
+`appearance/appearance.json` 的 `pages` 目前为空数组，**桌面右下角因此不会出现任何东西**——没有图标、没有占位，跟没装过一样。
+开启要两步，缺一不可：
+
+1. 把 `pages` 写成
+   `[ { "slot": "pet", "entry": "pages/pet/index.html", "label": "Mavis 大头" } ]`，然后重启 Code；
+2. 再到宿主的插件外观设置里**手动选一次「Mavis 大头」这个 pet 槽位**。宿主只会自动挂载 `boot` 槽位，
+   `pet` 槽位不会自动选中。
+
+漏掉第 2 步，桌面上依然什么都没有：宿主要 `selections.pet` 里有记录，才会真正创建那个 260×320 的透明置顶小窗。
 
 这个形态的气泡按会话状态变化（`awaiting` 需要确认 / `error` 出错 / `running` 跑着 / 空闲显示额度与招呼语），
 台词按周额度水位分档；双击大头打开当前最需要处理的会话，右键弹出菜单（打开主窗口 / 插件设置 / 重新读取数据）。

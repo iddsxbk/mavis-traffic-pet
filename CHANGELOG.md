@@ -2,6 +2,11 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.10
+
+- **修正 GitHub 仓库地址**：此前写成了 `mlssxbk/mavis-traffic-pet`，实际账号是 `iddsxbk`，
+  照着旧地址 clone 会 404。现在 README 的安装命令与作者信息都已改成正确地址
+
 ## 1.21.9
 
 - **README 增加右下角浮动挂件实拍图**（`assets/dock-preview.png`，真实渲染截图）。

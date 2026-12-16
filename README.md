@@ -39,7 +39,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 前置：**Node.js ≥ 18**（`node --version` 能跑通就行）
 
 ```powershell
-git clone https://github.com/mlssxbk/mavis-traffic-pet.git
+git clone https://github.com/iddsxbk/mavis-traffic-pet.git
 cd mavis-traffic-pet
 tools\code-mod\apply.cmd
 ```
@@ -206,7 +206,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 
 包内不含任何 API Key、Token 或账号凭据，额度数据一律从本机登录态读取。
 
-作者：魔炮天王魔理沙（GitHub: `mlssxbk`）。包内不写邮箱等联系方式，需要联系请走插件市场的开发者渠道。
+作者：魔炮天王魔理沙（GitHub: `iddsxbk`）。包内不写邮箱等联系方式，需要联系请走插件市场的开发者渠道。
 
 ## 相关文档
 

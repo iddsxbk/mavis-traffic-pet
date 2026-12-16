@@ -36,6 +36,13 @@ cd mavis-traffic-pet
 tools\code-mod\apply.cmd
 ```
 
+**装到哪**：把仓库目录放到 `~/.minimax/plugins/mavis-traffic-pet/`
+（Windows：`%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\`），装完重启 Code，
+左侧栏「插件 · 技能」里就能看到它。仓库根目录直接含 `.minimax-plugin/plugin.json`，所以它本身就是一个合法的插件包。
+
+**让 Code 里的 Agent 代劳**：把仓库地址发给它，说「帮我把这个装成插件」，
+它会自己 clone 并放进插件目录；**但打补丁那一步必须你本人做**（见下）。
+
 脚本会自己找 MiniMax Code 的安装路径（不用改任何配置），然后：重新打包 → 全量校验 → 等你退出 Code → 备份原包 → 替换 → 再校验 → 自动重启 Code。
 
 #### 🔴 打补丁前必读

@@ -333,7 +333,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 - 🖌️ **大头图**（`assets/mavis-avatar.png`）是**让哈基米改图生成的**
 - 😄 **表情图**（`assets/mavis-avatar-happy.png`、`assets/mavis-avatar-alert.png`）是**小大老师自己生成的**
 - 🖼️ **立绘**（`pages/pet/mavis.png`，桌面桌宠用的全身像）**来自 ZipZipPipe**
-- 💻 **代码**（挂件、补丁器、两个 Skill、打包脚本）是**小大老师（本项目作者）自己写的**
+- 💻 **代码**（挂件、补丁器、两个 Skill、打包脚本）是**小大老师自己写的**
 
 一句话：**代码是自写的，形象素材由上面几位提供** —— 该记的账记清楚，才对得起这份手艺。
 
@@ -344,7 +344,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 
 包内不含任何 API Key、Token 或账号凭据，额度数据一律从本机登录态读取。
 
-作者：魔炮天王魔理沙（GitHub: `iddsxbk`）。包内不写邮箱等联系方式，需要联系请走插件市场的开发者渠道。
+作者：魔炮天王魔理沙（GitHub: `iddsxbk`），也就是上面致谢里的小大老师。包内不写邮箱等联系方式，需要联系请走插件市场的开发者渠道。
 
 ## 相关文档
 

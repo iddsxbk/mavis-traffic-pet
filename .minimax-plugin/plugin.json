@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "name": "mavis-traffic-pet",
+  "displayName": "Mavis 流量桌宠",
+  "version": "1.21.4",
+  "description": "Mavis 大头流量桌宠：随时看清 MiniMax Code 账号的额度与用量。在对话里问一句「我还剩多少额度」「近 7 天烧了多少 token」，就能得到 M 订阅状态、账号余额、积分余额、5 小时与周窗口用量，还能生成带柱状图和模型占比的用量看板，并算出当日累计花销。桌宠形象会随状态切换表情（正常 / 开心 / 告急）。",
+  "author": "魔炮天王魔理沙",
+  "icon": "icon.png",
+  "category": "Productivity",
+  "exampleQueries": [
+    "我还剩多少额度？",
+    "加上近7天的用量图表",
+    "Mavis 桌宠今天花了多少钱？"
+  ],
+  "apps": [],
+  "mcpServers": [],
+  "skills": [
+    "skills/mavis-usage-query/SKILL.md",
+    "skills/mavis-usage-query-visualizer/SKILL.md"
+  ],
+  "appearance": "appearance/appearance.json"
+}

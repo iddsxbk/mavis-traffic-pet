@@ -1,0 +1,316 @@
+/* Mavis 流量桌宠 —— MiniMax Code 窗口内的浮动挂件 */
+/* 默认停靠在窗口右下角，拖大头可以移到任意角落；缩放 0.6x ~ 2x */
+
+#mavis-plugin-dock-host {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  color: var(--text_default_primary, #171717);
+  font-size: 12px;
+  line-height: 1.45;
+  --mpd-scale: 1.3;
+  --mpd-avatar: calc(124px * var(--mpd-scale));
+  --mpd-bubble-w: 232px;
+}
+#mavis-plugin-dock-host * { box-sizing: border-box; }
+
+/* 锚点：唯一负责定位的元素，拖它 = 拖整个挂件 */
+#mavis-plugin-dock-host .mpd-anchor {
+  position: fixed;
+  right: 4px;
+  bottom: 4px;
+  width: var(--mpd-avatar);
+  height: var(--mpd-avatar);
+  pointer-events: auto;
+}
+#mavis-plugin-dock-host .mpd-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#mavis-plugin-dock-host .mpd-avatar:hover { transform: translateY(-3px); }
+#mavis-plugin-dock-host .mpd-avatar.mpd-press { transform: scale(0.9); cursor: grabbing; }
+
+/* 小齿轮：z-index 高于设置面板，所以面板打开后依然点得到 */
+#mavis-plugin-dock-host .mpd-gear {
+  position: absolute;
+  top: -10px;
+  right: 0;
+  z-index: 30;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+  background: var(--bg_grouped_secondary_elevated, rgba(28, 28, 32, 0.92));
+  color: var(--text_default_secondary, #6b6b70);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: auto;
+}
+#mavis-plugin-dock-host .mpd-anchor:hover .mpd-gear,
+#mavis-plugin-dock-host .mpd-gear.mpd-open,
+#mavis-plugin-dock-host .mpd-gear:focus-visible { opacity: 1; transform: scale(1); }
+#mavis-plugin-dock-host .mpd-gear:hover {
+  color: var(--text_default_primary, #171717);
+  border-color: var(--border_accent, #3b6ef6);
+}
+
+/* 额度气泡：默认挂在大头正上方 */
+#mavis-plugin-dock-host .mpd-bubble {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  z-index: 10;
+  width: var(--mpd-bubble-w);
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.1));
+  background: var(--bg_grouped_secondary_elevated, rgba(28, 28, 32, 0.92));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: auto;
+}
+#mavis-plugin-dock-host .mpd-bubble.mpd-show { opacity: 1; transform: translateY(0) scale(1); }
+#mavis-plugin-dock-host .mpd-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+#mavis-plugin-dock-host .mpd-k { color: var(--text_default_secondary, #6b6b70); white-space: nowrap; }
+#mavis-plugin-dock-host .mpd-v { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: auto; }
+#mavis-plugin-dock-host .mpd-v.mpd-good { color: var(--icon_status_success, #04b54b); }
+#mavis-plugin-dock-host .mpd-v.mpd-bad { color: var(--icon_status_error, #ef4d3e); }
+#mavis-plugin-dock-host .mpd-v.mpd-warn { color: var(--bg_interaction_warning_default, #f5a524); }
+#mavis-plugin-dock-host .mpd-big { font-size: 17px; font-weight: 700; }
+#mavis-plugin-dock-host .mpd-note { font-size: 10px; color: var(--text_default_secondary, #6b6b70); margin-top: 3px; }
+/* 自有 key 模式：显示余额头牌、隐藏 M Plan 额度条；订阅模式反过来 */
+#mavis-plugin-dock-host .mpd-balance { display: none; }
+#mavis-plugin-dock-host.mpd-own-key .mpd-balance { display: block; }
+#mavis-plugin-dock-host.mpd-own-key .mpd-meters { display: none; }
+#mavis-plugin-dock-host .mpd-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--bg_default_secondary, #f5f5f5);
+  border: 1px solid var(--border_light, rgba(0, 0, 0, 0.08));
+  overflow: hidden;
+  margin: 2px 0 7px;
+}
+#mavis-plugin-dock-host .mpd-bar i {
+  display: block;
+  height: 100%;
+  background: var(--bg_interaction_accent_solid_default, #0094fc);
+  transition: width 400ms ease;
+}
+#mavis-plugin-dock-host .mpd-bar i.mpd-warn { background: var(--bg_interaction_warning_default, #f5a524); }
+#mavis-plugin-dock-host .mpd-bar i.mpd-danger { background: var(--icon_status_error, #ef4d3e); }
+/* 梗气泡：只留一句话，额度 / 价格那些行先收起来 */
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme .mpd-balance,
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme .mpd-meters,
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme .mpd-row,
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme .mpd-note { display: none; }
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme { border-radius: 26px; }
+#mavis-plugin-dock-host .mpd-bubble.mpd-meme .mpd-say {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  color: var(--text_default_primary, #1c1c1c);
+  font-size: 12.5px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* 气泡下方两粒小气泡：斜着指向大头，位置跟着挂件缩放走 */
+#mavis-plugin-dock-host .mpd-bubble .mpd-dot {
+  position: absolute;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.1));
+  background: var(--bg_grouped_secondary_elevated, rgba(28, 28, 32, 0.92));
+  border-radius: 50%;
+  /* 白帽子也是白的，尾巴得靠描边和投影压住，否则直接融掉 */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 3px 10px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+#mavis-plugin-dock-host .mpd-bubble .mpd-dot1 {
+  width: 30px;
+  height: 30px;
+  left: calc(100% - var(--mpd-avatar) * 0.68 - 52px);
+  bottom: -34px;
+}
+#mavis-plugin-dock-host .mpd-bubble .mpd-dot2 {
+  width: 16px;
+  height: 16px;
+  left: calc(100% - var(--mpd-avatar) * 0.68 - 14px);
+  bottom: -60px;
+}
+/* 气泡翻到大头下方时，尾巴方向会错，直接收起来 */
+#mavis-plugin-dock-host.mpd-below .mpd-bubble .mpd-dot { display: none; }
+
+#mavis-plugin-dock-host .mpd-say {
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border_light, rgba(0, 0, 0, 0.08));
+  color: var(--text_default_secondary, #6b6b70);
+  font-size: 11.5px;
+}
+
+/* 挂件设置面板 */
+#mavis-plugin-dock-host .mpd-sheet {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  z-index: 20;
+  width: 264px;
+  min-width: 264px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.1));
+  background: var(--bg_grouped_secondary_elevated, rgba(28, 28, 32, 0.96));
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(14px);
+  display: none;
+  pointer-events: auto;
+}
+#mavis-plugin-dock-host .mpd-sheet.mpd-open { display: block; }
+#mavis-plugin-dock-host .mpd-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#mavis-plugin-dock-host .mpd-sheet-head > span { flex: 1; font-size: 12px; font-weight: 600; }
+#mavis-plugin-dock-host .mpd-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+  background: var(--bg_default_secondary, rgba(127, 127, 127, 0.12));
+  color: var(--text_default_secondary, #6b6b70);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+#mavis-plugin-dock-host .mpd-close:hover {
+  background: var(--bg_interaction_hover, rgba(127, 127, 127, 0.22));
+  color: var(--text_default_primary, #171717);
+}
+#mavis-plugin-dock-host .mpd-set-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+#mavis-plugin-dock-host .mpd-set-row > span { color: var(--text_default_secondary, #6b6b70); }
+#mavis-plugin-dock-host .mpd-set-row > .mpd-ctl { margin-left: auto; }
+#mavis-plugin-dock-host .mpd-set-row > span:not(.mpd-set-val) { white-space: nowrap; }
+#mavis-plugin-dock-host .mpd-set-row > .mpd-set-val { margin-left: auto; text-align: right; min-width: 0; }
+#mavis-plugin-dock-host .mpd-scale-ctl { display: flex; align-items: center; gap: 8px; }
+#mavis-plugin-dock-host .mpd-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+#mavis-plugin-dock-host .mpd-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 3px;
+  background: var(--bg_default_secondary, #f5f5f5);
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+}
+#mavis-plugin-dock-host .mpd-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--bg_interaction_accent_solid_default, #0094fc);
+  border: 2px solid var(--bg_grouped_secondary_elevated, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+#mavis-plugin-dock-host .mpd-scale-val {
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+#mavis-plugin-dock-host .mpd-toggle {
+  min-width: 42px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+  background: var(--bg_default_secondary, #f5f5f5);
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+#mavis-plugin-dock-host .mpd-toggle.mpd-on {
+  background: var(--bg_interaction_accent_solid_default, #0094fc);
+  border-color: transparent;
+  color: var(--icon_on_accent_default, #fff);
+}
+#mavis-plugin-dock-host .mpd-select {
+  height: 22px;
+  border-radius: 8px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+  background: var(--bg_default_secondary, rgba(127, 127, 127, 0.12));
+  color: inherit;
+  font-size: 11px;
+  padding: 0 4px;
+}
+#mavis-plugin-dock-host .mpd-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border_default, rgba(0, 0, 0, 0.12));
+  background: var(--bg_default_secondary, rgba(127, 127, 127, 0.12));
+  color: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+#mavis-plugin-dock-host .mpd-btn:hover { background: var(--bg_interaction_hover, rgba(127, 127, 127, 0.22)); }
+#mavis-plugin-dock-host .mpd-hint {
+  margin-top: 8px;
+  color: var(--text_default_quaternary, #9a9aa0);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* 拖到大头贴近窗口顶部时，气泡和面板自动翻到下方 */
+#mavis-plugin-dock-host.mpd-below .mpd-bubble { top: calc(100% + 14px); bottom: auto; }
+
+/* 贴到左右边缘时改成向内对齐，别让气泡被窗口切掉 */
+#mavis-plugin-dock-host.mpd-left .mpd-bubble,
+#mavis-plugin-dock-host.mpd-left .mpd-sheet { left: 0; right: auto; }
+#mavis-plugin-dock-host.mpd-right .mpd-bubble,
+#mavis-plugin-dock-host.mpd-right .mpd-sheet { right: 0; left: auto; }
+#mavis-plugin-dock-host.mpd-below .mpd-bubble { transform: translateY(-8px) scale(0.96); }
+#mavis-plugin-dock-host.mpd-below .mpd-bubble.mpd-show { transform: translateY(0) scale(1); }
+/* 面板比气泡高得多，单独一套翻转阈值，别被挤出屏幕 */
+#mavis-plugin-dock-host.mpd-below-sheet .mpd-sheet { top: calc(100% + 14px); bottom: auto; }
+
+/* 收起态：小头像，但缩放依然生效 */
+#mavis-plugin-dock-host.mpd-collapsed { --mpd-avatar: calc(56px * var(--mpd-scale)); }
+#mavis-plugin-dock-host.mpd-collapsed .mpd-bubble,
+#mavis-plugin-dock-host.mpd-collapsed .mpd-sheet { display: none; }
+
+body.mpd-dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+body.mpd-dragging .mpd-avatar { cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) {
+  #mavis-plugin-dock-host .mpd-avatar,
+  #mavis-plugin-dock-host .mpd-bubble { transition: none; }
+}

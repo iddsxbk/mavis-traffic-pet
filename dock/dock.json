@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "title": "Mavis 流量桌宠",
+  "pluginName": "mavis-traffic-pet",
+  "entry": "dock/dock.js",
+  "style": "dock/dock.css",
+  "avatar": "assets/mavis-avatar.png",
+  "avatars": {
+    "normal": "assets/mavis-avatar.png",
+    "happy": "assets/mavis-avatar-happy.png",
+    "alert": "assets/mavis-avatar-alert.png"
+  },
+  "width": 240,
+  "height": 300,
+  "position": "bottom-right",
+  "data": {
+    "command": ["node", "scripts/query-usage.mjs", "--json", "--no-write"],
+    "intervalMs": 60000,
+    "timeoutMs": 25000
+  }
+}

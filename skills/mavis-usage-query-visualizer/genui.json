@@ -1,0 +1,9 @@
+{
+  "protocol": "mavis.widget.v1",
+  "mode": "forked",
+  "forkedFrom": "minimax/genui-widget@mavis.widget.v1",
+  "sourceDigest": "sha256:bd93d8ef76698adb3f8c0c6751d0212aa552debe307226a85335d29222f96fc7",
+  "source": "minimax/genui-widget",
+  "derivedFrom": "skills/mavis-usage-query/SKILL.md",
+  "note": "sourceDigest 为复制进本技能的基础文件（SKILL.md 与 references/ 下 4 个 md，按文件名排序逐个累加 \"相对路径\\n\" + 文件内容）计算的 sha256。"
+}

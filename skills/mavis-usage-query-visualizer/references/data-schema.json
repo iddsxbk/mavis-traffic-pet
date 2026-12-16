@@ -1,0 +1,266 @@
+{
+  "$schema": "mavis.usage-visualizer/v1",
+  "dataset": "usage-dashboard",
+  "description": "Mavis 流量查询技能产出的用量结果：两个额度窗口 + 近 7 天每日 token 用量 + 模型构成。",
+  "sources": [
+    {
+      "id": "quota",
+      "kind": "http",
+      "locator": "scripts/query-usage.mjs -> https://api.minimax.cn/backend/account/token_plan/remains_percent",
+      "provides": "interval / weekly 额度窗口"
+    },
+    {
+      "id": "usage",
+      "kind": "host-tool",
+      "locator": "usage_get (app-manage 技能) -> usage.date_model_usage",
+      "provides": "daily 每日 token 用量、models 模型构成"
+    }
+  ],
+  "fields": {
+    "interval.used": {
+      "type": "number",
+      "unit": "percent",
+      "range": [
+        0,
+        100
+      ],
+      "meaning": "5 小时窗口已用百分比"
+    },
+    "interval.resetIn": {
+      "type": "string",
+      "unit": "human duration",
+      "nullPolicy": "未知时显示 —"
+    },
+    "weekly.used": {
+      "type": "number",
+      "unit": "percent",
+      "range": [
+        0,
+        100
+      ],
+      "meaning": "周窗口已用百分比"
+    },
+    "weekly.resetIn": {
+      "type": "string",
+      "unit": "human duration",
+      "nullPolicy": "未知时显示 —"
+    },
+    "daily[].date": {
+      "type": "string",
+      "format": "YYYY-MM-DD",
+      "timezone": "Asia/Shanghai",
+      "meaning": "自然日"
+    },
+    "daily[].totalToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "当天总 token 消耗"
+    },
+    "daily[].inputToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "当天输入 token，已包含缓存读取"
+    },
+    "daily[].cacheReadToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "当天从缓存读取的 token（是 inputToken 的子集）"
+    },
+    "daily[].outputToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "当天输出 token"
+    },
+    "daily[].cacheHitPercent": {
+      "type": "number",
+      "unit": "percent",
+      "meaning": "当天缓存命中率"
+    },
+    "daily[].models[].model": {
+      "type": "string",
+      "meaning": "模型名，稳定标识"
+    },
+    "daily[].models[].totalToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "该模型当天贡献的 token"
+    },
+    "models[].totalToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "该模型 7 天累计 token"
+    },
+    "totals.totalToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "近 7 天 token 总量"
+    },
+    "totals.cacheHitPercent": {
+      "type": "number",
+      "unit": "percent",
+      "meaning": "近 7 天整体缓存命中率"
+    },
+    "totals.activeDays": {
+      "type": "number",
+      "unit": "day",
+      "meaning": "近 7 天内有消耗的天数"
+    },
+    "totals.peakDate": {
+      "type": "string",
+      "format": "YYYY-MM-DD",
+      "meaning": "区间内消耗最高的一天"
+    },
+    "totals.peakToken": {
+      "type": "number",
+      "unit": "token",
+      "meaning": "峰值日消耗"
+    },
+    "totals.videoCountOnPeakDay": {
+      "type": "number",
+      "unit": "count",
+      "meaning": "峰值日当天的视频生成次数"
+    }
+  },
+  "derivations": {
+    "daily[].totalToken": "total_input_token + total_output_token（total_input_token 已含缓存读取，不要重复加 total_cache_read_token）",
+    "daily[].models[].totalToken": "该模型 input_token + output_token（不要用上游自带的 total_token，那个口径把缓存重复计了一次）",
+    "daily[].cacheHitPercent": "total_cache_read_token / total_input_token * 100",
+    "models[].totalToken": "该模型在 daily 全部 7 天里的 totalToken 之和",
+    "totals.totalToken": "daily[].totalToken 之和",
+    "totals.cacheHitPercent": "sum(cacheReadToken) / sum(inputToken) * 100",
+    "totals.activeDays": "daily 中 totalToken > 0 的天数",
+    "totals.peakDate": "daily 中 totalToken 最大的一天的 date",
+    "model share": "models[].totalToken / totals.totalToken * 100"
+  },
+  "nullPolicy": "任何字段缺失时显示 —，不得用 0 冒充真实用量；整段 daily 缺失时走空状态而不是空图。",
+  "example": {
+    "updatedAt": "2026-12-16 16:00",
+    "tier": "M Plan",
+    "interval": {
+      "label": "5 小时窗口",
+      "used": 11,
+      "total": 100,
+      "remaining": 89,
+      "resetIn": "3 小时 50 分"
+    },
+    "weekly": {
+      "label": "周窗口",
+      "used": 100,
+      "total": 100,
+      "remaining": 0,
+      "resetIn": "5 天 9 小时"
+    },
+    "daily": [
+      {
+        "date": "2026-12-10",
+        "totalToken": 0,
+        "inputToken": 0,
+        "cacheReadToken": 0,
+        "outputToken": 0,
+        "cacheHitPercent": 0,
+        "models": []
+      },
+      {
+        "date": "2026-12-11",
+        "totalToken": 0,
+        "inputToken": 0,
+        "cacheReadToken": 0,
+        "outputToken": 0,
+        "cacheHitPercent": 0,
+        "models": []
+      },
+      {
+        "date": "2026-12-12",
+        "totalToken": 0,
+        "inputToken": 0,
+        "cacheReadToken": 0,
+        "outputToken": 0,
+        "cacheHitPercent": 0,
+        "models": []
+      },
+      {
+        "date": "2026-12-13",
+        "totalToken": 0,
+        "inputToken": 0,
+        "cacheReadToken": 0,
+        "outputToken": 0,
+        "cacheHitPercent": 0,
+        "models": []
+      },
+      {
+        "date": "2026-12-14",
+        "totalToken": 0,
+        "inputToken": 0,
+        "cacheReadToken": 0,
+        "outputToken": 0,
+        "cacheHitPercent": 0,
+        "models": []
+      },
+      {
+        "date": "2026-12-15",
+        "totalToken": 16869180,
+        "inputToken": 16673429,
+        "cacheReadToken": 16040399,
+        "outputToken": 195751,
+        "cacheHitPercent": 96.2,
+        "models": [
+          {
+            "model": "MiniMax-M3.1-Flash",
+            "totalToken": 16869124,
+            "inputToken": 16673401,
+            "cacheReadToken": 16040399,
+            "outputToken": 195723
+          },
+          {
+            "model": "MiniMax-H3-768P",
+            "totalToken": 56,
+            "inputToken": 28,
+            "cacheReadToken": 0,
+            "outputToken": 28
+          }
+        ]
+      },
+      {
+        "date": "2026-12-16",
+        "totalToken": 1866066,
+        "inputToken": 1844051,
+        "cacheReadToken": 1789504,
+        "outputToken": 22015,
+        "cacheHitPercent": 97.04,
+        "models": [
+          {
+            "model": "MiniMax-M3.1-Flash",
+            "totalToken": 1866066,
+            "inputToken": 1844051,
+            "cacheReadToken": 1789504,
+            "outputToken": 22015
+          }
+        ]
+      }
+    ],
+    "models": [
+      {
+        "model": "MiniMax-M3.1-Flash",
+        "totalToken": 18735190,
+        "inputToken": 18517452,
+        "cacheReadToken": 17829903,
+        "outputToken": 217738
+      },
+      {
+        "model": "MiniMax-H3-768P",
+        "totalToken": 56,
+        "inputToken": 28,
+        "cacheReadToken": 0,
+        "outputToken": 28
+      }
+    ],
+    "totals": {
+      "totalToken": 18735246,
+      "cacheHitPercent": 96.28,
+      "activeDays": 2,
+      "peakDate": "2026-12-15",
+      "peakToken": 16869180,
+      "videoCountOnPeakDay": 56
+    }
+  }
+}

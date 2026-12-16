@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "themes": [],
+  "fonts": [],
+  "wallpapers": [],
+  "pages": [],
+  "settings": [
+    {
+      "key": "show-usage",
+      "label": "气泡显示额度",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "greeting",
+      "label": "空闲招呼语",
+      "type": "text",
+      "default": "今天也要省着点用哦～"
+    },
+    {
+      "key": "bubble-position",
+      "label": "气泡位置",
+      "type": "select",
+      "options": [
+        {
+          "value": "top",
+          "label": "上方"
+        },
+        {
+          "value": "bottom",
+          "label": "下方"
+        },
+        {
+          "value": "left",
+          "label": "左侧"
+        },
+        {
+          "value": "right",
+          "label": "右侧"
+        }
+      ],
+      "default": "top"
+    },
+    {
+      "key": "pet-scale",
+      "label": "桌宠缩放",
+      "type": "number",
+      "min": 0.6,
+      "max": 1.4,
+      "default": 1
+    }
+  ]
+}

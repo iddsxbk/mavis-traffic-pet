@@ -1,0 +1,14 @@
+# 默认：按文本处理，入库统一 LF
+* text=auto eol=lf
+
+# Windows 批处理必须保持 CRLF，否则在 cmd 里会出问题
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 二进制不参与任何转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.zip binary
+*.asar binary

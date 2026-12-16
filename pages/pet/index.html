@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mavis 流量桌宠</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: default;
+      }
+
+      #stage {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: end center;
+      }
+
+      #pet {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        margin-left: -84px;
+        transform: scale(var(--pet-scale, 1));
+        transform-origin: bottom center;
+        cursor: grab;
+        filter: drop-shadow(0 6px 14px rgba(80, 30, 60, 0.22));
+        transition: transform 160ms ease;
+        will-change: transform;
+      }
+      #pet.dragging {
+        cursor: grabbing;
+        transition: none;
+      }
+      #pet.pressing {
+        transform: scale(calc(var(--pet-scale, 1) * 0.92));
+        transition: transform 90ms ease-out;
+      }
+      #pet.booping {
+        animation: boop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @keyframes boop {
+        0% {
+          transform: scale(var(--pet-scale, 1));
+        }
+        38% {
+          transform: scale(calc(var(--pet-scale, 1) * 0.86)) rotate(-5deg);
+        }
+        70% {
+          transform: scale(calc(var(--pet-scale, 1) * 1.1)) rotate(3deg);
+        }
+        100% {
+          transform: scale(var(--pet-scale, 1));
+        }
+      }
+      #pet img {
+        display: block;
+        width: 168px;
+        height: auto;
+        pointer-events: none;
+      }
+
+      #bubble {
+        position: absolute;
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: none;
+        word-break: break-word;
+        padding: 9px 12px;
+        border-radius: 14px;
+        background: rgba(255, 252, 250, 0.97);
+        border: 2px solid rgba(226, 96, 120, 0.55);
+        color: #4a2b35;
+        font-size: 12px;
+        line-height: 1.5;
+        box-shadow: 0 6px 18px rgba(80, 30, 60, 0.18);
+        pointer-events: none;
+        z-index: 2;
+        transition: opacity 180ms ease;
+      }
+      #bubble.say-mode {
+        pointer-events: auto;
+      }
+      #bubble[data-pos="top"] {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+      }
+      #bubble[data-pos="bottom"] {
+        bottom: 6px;
+        left: 6px;
+        right: 6px;
+      }
+      #bubble[data-pos="left"] {
+        top: 6px;
+        bottom: 6px;
+        left: 6px;
+        right: auto;
+      }
+      #bubble[data-pos="right"] {
+        top: 6px;
+        bottom: 6px;
+        right: 6px;
+        left: auto;
+      }
+      #bubble[data-tone="awaiting"] {
+        border-color: #f0a04b;
+        background: rgba(255, 247, 235, 0.98);
+      }
+      #bubble[data-tone="error"] {
+        border-color: #e0576b;
+        background: rgba(255, 240, 242, 0.98);
+      }
+      #bubble[data-tone="running"] {
+        border-color: #57b6d8;
+        background: rgba(240, 250, 255, 0.98);
+      }
+      #bubble {
+        max-height: 70vh;
+        overflow: auto;
+      }
+      #bubble .title {
+        font-weight: 700;
+        margin-bottom: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 224px;
+      }
+      #bubble .line {
+        white-space: normal;
+        font-variant-numeric: tabular-nums;
+      }
+      #bubble .bar {
+        margin-top: 5px;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(120, 70, 90, 0.16);
+        overflow: hidden;
+      }
+      #bubble .bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #f7b267, #e96a83);
+        transition: width 320ms ease;
+      }
+      #bubble .warn {
+        color: #c0475d;
+        font-weight: 600;
+      }
+      #bubble .muted {
+        opacity: 0.62;
+      }
+
+      #dot {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #52b788;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+        z-index: 3;
+        pointer-events: none;
+      }
+      #dot[data-tone="awaiting"] {
+        background: #f0a04b;
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      #dot[data-tone="error"] {
+        background: #e0576b;
+      }
+      #dot[data-tone="running"] {
+        background: #57b6d8;
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.45);
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #dot,
+        #bubble,
+        #pet {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="bubble" data-tone="idle">加载中…</div>
+      <div id="dot" data-tone="idle"></div>
+      <div id="pet" title="点击查看会话，右键更多"><img src="mavis.png" alt="Mavis" /></div>
+    </div>
+
+    <script>
+      const host = window.mcodeAppearance;
+      const pet = document.getElementById('pet');
+      const bubble = document.getElementById('bubble');
+      const dot = document.getElementById('dot');
+      const WIN_W = 260;
+      const WIN_H = 320;
+
+      /* ---------- 点击反馈：按下/松开两段音 + 台词气泡循环 ---------- */
+      const LINES = {
+        rich: ['额度还宽裕，放手造吧～', '5 小时窗口空着，趁机多整点', '今天状态不错，要继续吗？', '记得常回来看看我'],
+        mid: ['悠着点，token 也要喘口气', '今天花得有点快，收一收', '够用，但别一口气造太多'],
+        tight: ['⚠ 周额度告急，先停一停', '余额见底了，缓一缓再冲', '周窗口用满了，等它重置吧'],
+      };
+      const SAY_MS = 8000;
+      let audioCtx = null;
+      let pressEndAt = 0;
+      let sayIndex = -1;
+      let sayOpen = false;
+      let sayTimer = null;
+      let sayDeadline = 0;
+
+      function audio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+      function tone(at, type, f0, f1, dur, peak) {
+        const c = audio();
+        if (!c) return;
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, at);
+        o.frequency.exponentialRampToValueAtTime(f1, at + dur * 0.85);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(peak, at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g);
+        g.connect(c.destination);
+        o.start(at);
+        o.stop(at + dur + 0.02);
+      }
+      /* 按下音：短促轻 tick；松开音：主音「啵」，排在按下音播完之后 */
+      function pressSound() {
+        const c = audio();
+        if (!c) return;
+        const at = c.currentTime + 0.005;
+        tone(at, 'sine', 1400, 780, 0.07, 0.1);
+        pressEndAt = at + 0.07;
+      }
+      function releaseSound() {
+        const c = audio();
+        if (!c) return;
+        const at = Math.max(c.currentTime + 0.005, pressEndAt);
+        tone(at, 'sine', 760, 1480, 0.14, 0.15);
+        tone(at + 0.02, 'triangle', 1520, 1180, 0.12, 0.06);
+      }
+      function linePool() {
+        const used = usage && usage.weekly ? Number(usage.weekly.used) || 0 : 0;
+        return used >= 90 ? LINES.tight : used >= 70 ? LINES.mid : LINES.rich;
+      }
+      function tickSayClock() {
+        if (sayTimer) clearTimeout(sayTimer);
+        sayTimer = setTimeout(() => {
+          if (!sayOpen) return;
+          if (Date.now() >= sayDeadline) {
+            hideSay();
+            return;
+          }
+          tickSayClock();
+        }, 400);
+      }
+      function pauseSayClock() {
+        if (sayTimer) {
+          clearTimeout(sayTimer);
+          sayTimer = null;
+        }
+      }
+      function resumeSayClock() {
+        if (sayOpen) tickSayClock();
+      }
+      function showSay() {
+        const pool = linePool();
+        sayIndex = (sayIndex + 1) % pool.length;
+        bubble.innerHTML = '<div class="line">' + esc(pool[sayIndex]) + '</div>';
+        bubble.dataset.tone = 'say';
+        bubble.classList.add('say-mode');
+        sayOpen = true;
+        sayDeadline = Date.now() + SAY_MS;
+        tickSayClock();
+      }
+      function hideSay() {
+        sayOpen = false;
+        sayIndex = -1;
+        pauseSayClock();
+        bubble.classList.remove('say-mode');
+        render();
+      }
+      /* 点击循环：弹一句 → 换一句 → … 轮完一圈收起 */
+      function cycleSay() {
+        if (!sayOpen) {
+          showSay();
+          return;
+        }
+        const pool = linePool();
+        if (sayIndex + 1 >= pool.length) hideSay();
+        else showSay();
+      }
+      function boop() {
+        pet.classList.remove('booping');
+        void pet.offsetWidth;
+        pet.classList.add('booping');
+      }
+
+      const RANK = ['awaiting', 'error', 'running', 'completed', 'idle'];
+      let sessions = [];
+      let settings = {
+        'show-usage': true,
+        greeting: '今天也要省着点用哦～',
+        'bubble-position': 'top',
+        'pet-scale': 1,
+      };
+      let usage = null;
+      let origin = { x: 0, y: 0 };
+
+      const safe = (fn) => {
+        try {
+          const r = fn();
+          if (r && typeof r.catch === 'function') r.catch(() => {});
+        } catch (e) {
+          /* 宿主拒绝调用时静默忽略，页面继续运行 */
+        }
+      };
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        })[c]);
+      }
+
+      function topSession() {
+        if (!sessions.length) return null;
+        return [...sessions].sort(
+          (a, b) => RANK.indexOf(a.status) - RANK.indexOf(b.status),
+        )[0];
+      }
+
+      function bar(pct) {
+        const v = Math.max(0, Math.min(100, Number(pct) || 0));
+        return '<div class="bar"><span style="width:' + v + '%"></span></div>';
+      }
+
+      function render() {
+        const s = topSession();
+        const status = s ? s.status : 'idle';
+        dot.dataset.tone = status;
+        if (sayOpen) return; /* 台词模式下不覆盖气泡内容 */
+        bubble.dataset.tone = status;
+
+        let html = '';
+        if (status === 'awaiting') {
+          html =
+            '<div class="title">需要你确认</div>' +
+            '<div class="line muted">' +
+            esc(s.title || '当前会话') +
+            '</div>';
+        } else if (status === 'error') {
+          html =
+            '<div class="title">出错了</div>' +
+            '<div class="line muted">' +
+            esc(s.title || '当前会话') +
+            '</div>';
+        } else if (status === 'running') {
+          html =
+            '<div class="title">跑着呢…</div>' +
+            '<div class="line muted">' +
+            esc(s.title || '当前会话') +
+            '</div>';
+        } else {
+          if (usage && usage.ok && settings['show-usage']) {
+            const w = usage.weekly || {};
+            const i = usage.interval || {};
+            html +=
+              '<div class="line">周额度 <b>' +
+              (w.used != null ? w.used : '—') +
+              '%</b> 已用</div>' +
+              bar(w.used) +
+              '<div class="line muted" style="margin-top:4px">5h ' +
+              (i.used != null ? i.used : '—') +
+              '% · ' +
+              esc(i.resetIn || '—') +
+              '后重置</div>';
+            if (Number(w.used) >= 90) {
+              html += '<div class="line warn">⚠ 生图/视频只用周额度</div>';
+            }
+            if (usage.updatedAt) {
+              html +=
+                '<div class="line muted" style="margin-top:3px;font-size:10px">更新于 ' +
+                esc(new Date(usage.updatedAt).toLocaleTimeString('zh-CN', { hour12: false })) +
+                '</div>';
+            }
+          }
+          const greet = settings.greeting;
+          if (greet) {
+            html +=
+              '<div class="line" style="margin-top:' +
+              (usage && settings['show-usage'] ? '6px' : '0') +
+              '">' +
+              esc(greet) +
+              '</div>';
+          }
+          if (!html) html = '<div class="line muted">待机中</div>';
+        }
+        bubble.innerHTML = html;
+        layoutBubble();
+      }
+
+      async function loadUsage() {
+        try {
+          const res = await fetch('./usage.json', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          usage = await res.json();
+        } catch (e) {
+          usage = null;
+        }
+        render();
+      }
+
+      async function loadSettings() {
+        try {
+          const s = await host.getSettings();
+          if (s && typeof s === 'object') {
+            settings = Object.assign(settings, s);
+          }
+        } catch (e) {
+          /* 用默认值 */
+        }
+        const pos = settings['bubble-position'];
+        if (pos) bubble.dataset.pos = pos;
+        const scale = Number(settings['pet-scale']) || 1;
+        pet.style.setProperty('--pet-scale', String(scale));
+        render();
+        layoutBubble();
+        window.addEventListener('resize', layoutBubble);
+      }
+
+      /* 气泡贴边显示：默认上边，放不下就翻到下边，避免被窗口裁掉 */
+      function layoutBubble() {
+        const scale = Number(settings['pet-scale']) || 1;
+        const h = Math.round(pet.offsetHeight * scale);
+        const stageH = document.getElementById('stage').clientHeight || 0;
+        const want = settings['bubble-position'] || 'top';
+        if (want === 'top') {
+          const need = h + 12 + bubble.offsetHeight;
+          bubble.dataset.pos = need <= stageH ? 'top' : 'bottom';
+        } else {
+          bubble.dataset.pos = want;
+        }
+        bubble.style.maxHeight = Math.max(60, stageH - h - 16) + 'px';
+      }
+
+      function showSessions(list) {
+        sessions = Array.isArray(list) ? list : [];
+        render();
+      }
+
+      /* ---------- 尺寸与位置 ---------- */
+      async function initBounds() {
+        try {
+          const b = await host.resize(WIN_W, WIN_H);
+          if (b && typeof b.x === 'number') {
+            origin = { x: b.x, y: b.y };
+          }
+        } catch (e) {
+          /* 保留默认尺寸 */
+        }
+      }
+
+      /* ---------- 交互 ---------- */
+      let drag = null;
+      let pending = null;
+
+      pet.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        drag = { x: e.clientX, y: e.clientY, ox: origin.x, oy: origin.y, moved: false, t: Date.now() };
+        pet.setPointerCapture(e.pointerId);
+        pet.classList.add('dragging');
+        pet.classList.add('pressing');
+        pressSound();
+      });
+
+      pet.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+        if (!drag.moved) return;
+        if (pending) return;
+        pending = requestAnimationFrame(() => {
+          pending = null;
+          const nx = drag.ox + dx;
+          const ny = drag.oy + dy;
+          try {
+            const p = host.moveTo(nx, ny);
+            if (p && typeof p.then === 'function') {
+              p.then((b) => {
+                if (b && typeof b.x === 'number') origin = { x: b.x, y: b.y };
+              }).catch(() => {});
+            }
+          } catch (e) {
+            /* ignore */
+          }
+        });
+      });
+
+      pet.addEventListener('pointerup', (e) => {
+        if (!drag) return;
+        const wasClick = !drag.moved && Date.now() - drag.t < 600;
+        pet.classList.remove('dragging');
+        pet.classList.remove('pressing');
+        drag = null;
+        if (wasClick) {
+          boop();
+          releaseSound();
+          cycleSay();
+        }
+      });
+
+      pet.addEventListener('pointercancel', () => {
+        drag = null;
+        pet.classList.remove('dragging');
+        pet.classList.remove('pressing');
+      });
+
+      function openTop() {
+        const s = topSession();
+        if (s) safe(() => host.openSession(s.sessionId));
+        else safe(() => host.openMainWindow());
+      }
+
+      /* 单击留给台词气泡；双击才打开会话 */
+      pet.addEventListener('dblclick', () => {
+        openTop();
+      });
+
+      /* 台词模式下悬停气泡可暂停自动收起倒计时 */
+      bubble.addEventListener('mouseenter', pauseSayClock);
+      bubble.addEventListener('mouseleave', resumeSayClock);
+
+      pet.addEventListener('contextmenu', async (e) => {
+        e.preventDefault();
+        let choice = null;
+        try {
+          choice = await host.showMenu([
+            { id: 'session', label: '打开当前会话' },
+            { id: 'open', label: '打开主窗口' },
+            { id: 'refresh', label: '重新读取额度数据' },
+            { id: 'settings', label: '插件设置' },
+          ]);
+        } catch (err) {
+          choice = null;
+        }
+        if (choice === 'open') safe(() => host.openMainWindow());
+        else if (choice === 'session') openTop();
+        else if (choice === 'settings') safe(() => host.openSettings());
+        else if (choice === 'refresh') loadUsage();
+      });
+
+      /* 桌宠区域之外点击穿透 */
+      document.addEventListener('mousemove', (e) => {
+        safe(() => host.setClickThrough(!pet.contains(e.target)));
+      });
+
+      /* ---------- 启动 ---------- */
+      (async function start() {
+        await initBounds();
+        await loadSettings();
+        await loadUsage();
+        try {
+          showSessions(await host.getSessions());
+        } catch (e) {
+          showSessions([]);
+        }
+        try {
+          host.onSessionsChanged(showSessions);
+        } catch (e) {
+          /* ignore */
+        }
+        try {
+          host.onAppearanceChanged(() => loadSettings());
+        } catch (e) {
+          /* ignore */
+        }
+        safe(() => host.setClickThrough(true));
+        bubble.dataset.pos = settings['bubble-position'] || 'top';
+      })();
+    </script>
+  </body>
+</html>

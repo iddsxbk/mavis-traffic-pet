@@ -1,0 +1,23 @@
+# 补丁器运行日志（含本机绝对路径，不入库）
+tools/code-mod/install.log
+*.log
+
+# 本地开发产物
+dock/preview.html
+release/
+
+# 依赖与系统垃圾
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+
+# 编辑器
+.idea/
+.vscode/
+
+# 不入库的补丁产物
+*.asar
+*.asar.patched

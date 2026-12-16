@@ -4,7 +4,7 @@ tools/code-mod/install.log
 
 # 本地开发产物
 dock/preview.html
-release/
+/release/
 
 # 依赖与系统垃圾
 node_modules/

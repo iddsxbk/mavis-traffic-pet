@@ -320,16 +320,26 @@ node tools\release\build-release.mjs full        # 只生成完整包
   点击循环出泡的机制、贴边吸附与缩放、面板式设置，以及「订阅额度 + 余额 + 今日已用」这套数据结构，
   都是沿用小鲸鱼的思路。仓库：<https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget>
 - 🐱 **哈基米猫娘观察台**——「拟人化桌宠 + 盯着会话状态 + 按额度水位换脸换台词」这套思路。
-  对话区宠物卡的按压 / 松开两段音、点击循环气泡、悬停暂停倒计时，都是跟着这套来的
+  对话区宠物卡的按压 / 松开两段音、点击循环气泡、悬停暂停倒计时，都是跟着这套来的。
+  仓库主页：<https://github.com/yunjuanyunshu114-byte/antigravity-observer>
+  发布页（Releases）：<https://github.com/yunjuanyunshu114-byte/antigravity-observer/releases>
 
 两位都把挂件做成了**真能用的仪表盘**，而不是纯玩具——这也是本项目想做的同一件事。
 
-本项目是**独立实现**：代码、素材、文案、形象全部自写，不含两位的任何代码或素材。
+### 素材与代码各归各位
+
+这里把来源掰开说清楚，免得误会：
+
+- 🖌️ **大头素材**（`assets/mavis-avatar.png` 与正常 / 开心 / 告急三套表情）是**让哈基米改图生成的**
+- 🖼️ **立绘**（`pages/pet/mavis.png`，桌面桌宠用的全身像）**来自 ZipZipPipe**
+- 💻 **代码**（挂件、补丁器、两个 Skill、打包脚本）是**小大老师（本项目作者）自己写的**
+
+一句话：**代码是自写的，形象素材由上面几位提供** —— 该记的账记清楚，才对得起这份手艺。
 
 ## 授权
 
-`icon.png` 与 `pages/pet/mavis.png` 由作者提供；其余代码与文档随包 as-is 分发。
-桌宠形象与三套表情素材为自制的同人素材。
+`icon.png` 由作者提供；其余代码与文档随包 as-is 分发。
+立绘 `pages/pet/mavis.png` 来自 **ZipZipPipe**，大头与三套表情素材由 **哈基米** 改图生成 —— 详见上面的「灵感来源 · 致谢」。
 
 包内不含任何 API Key、Token 或账号凭据，额度数据一律从本机登录态读取。
 

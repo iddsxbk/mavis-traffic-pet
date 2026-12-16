@@ -608,13 +608,47 @@
 
     var btnHide = el('button', 'mpd-btn', '收起挂件');
     btnHide.onclick = function () {
+      var before = anchor.getBoundingClientRect();
       root.classList.add('mpd-collapsed');
+      keepBottomRight(before, anchor.getBoundingClientRect());
       saveMode('collapsed');
       closeSheet(true);
+      avatar.title = '点一下展开挂件';
     };
     sheet.appendChild(btnHide);
 
     sheet.appendChild(el('div', 'mpd-hint', '拖动大头可以移到任意角落；齿轮打开/关闭设置，Esc 也能关。'));
+  }
+
+  /**
+   * 尺寸变大时把 left/top 往回挪同样的距离，保证右下角不动。
+   * 缩放滑块和「收起 → 复原」共用这一套：拖到过别处的挂件用的是 left/top 定位，
+   * 尺寸一变就会朝右下长出去、被窗口裁掉（气泡也会跟着贴到屏幕外）。
+   */
+  function keepBottomRight(before, after) {
+    // 默认贴右下角时由 CSS 自己管（左上方向内长），不用动坐标
+    if (!anchor.style.left) { return 0; }
+    // 只用「变化前后的两个矩形」算角点，不重新测量当前尺寸——
+    // 尺寸刚变时重新测量有可能拿到旧值，钳制就会按旧尺寸把挂件卡住。
+    placeAtCorner(before.right, before.bottom, after.width, after.height);
+    savePosition();
+    return after.width - before.width;
+  }
+
+  /**
+   * 从收起态复原：收起时头像只有 56px，复原会长回 124px，位置必须一起补偿。
+   */
+  function expandCollapsed() {
+    var before = anchor.getBoundingClientRect();
+    root.classList.remove('mpd-collapsed');
+    var after = anchor.getBoundingClientRect();
+    keepBottomRight(before, after);
+    saveMode('expanded');
+    // 收起态下点齿轮会给隐藏的面板加 mpd-open，复原时顺手关掉，别突然弹一个大面板
+    if (sheet.classList.contains('mpd-open')) { closeSheet(true); }
+    avatar.title = '点一下看额度 / 拖动可以移到任意角落';
+    updateEdges();
+    showDataBubble();
   }
 
   function applyScale() {
@@ -623,14 +657,7 @@
     settings.scale = clamp(settings.scale, SCALE_MIN, SCALE_MAX);
     root.style.setProperty('--mpd-scale', String(settings.scale));
     var after = anchor.getBoundingClientRect();
-    var delta = after.width - before.width;
-    // 拖到过别处时用的是 left/top 定位，尺寸一变就会朝右下长；
-    // 这里把右下角钉住，让大头始终以右下角为点往左上放大。
-    if (delta && anchor.style.left) {
-      anchor.style.left = (parseFloat(anchor.style.left) - delta) + 'px';
-      anchor.style.top = (parseFloat(anchor.style.top) - delta) + 'px';
-      savePosition();
-    }
+    keepBottomRight(before, after);
     if (scaleRange) { scaleRange.value = String(settings.scale); }
     if (scaleVal) { scaleVal.textContent = fmtScale(settings.scale); }
     updateEdges();
@@ -681,16 +708,37 @@
     updateEdges();
   }
 
+  /**
+   * 把挂件的右下角放到指定位置，并保证整个挂件都留在窗口内（出界会被拉回来）。
+   * w/h 传的是「打算摆成多大」，不依赖当前布局是否已经刷新。
+   */
+  function placeAtCorner(right, bottom, w, h) {
+    right = clamp(right, EDGE + w, Math.max(EDGE + w, window.innerWidth - EDGE));
+    bottom = clamp(bottom, EDGE + h, Math.max(EDGE + h, window.innerHeight - EDGE));
+    anchor.style.left = (right - w) + 'px';
+    anchor.style.top = (bottom - h) + 'px';
+    anchor.style.right = 'auto';
+    anchor.style.bottom = 'auto';
+    updateEdges();
+  }
+
+  /**
+   * 位置存的是「右下角」而不是「左上角」：挂件有收起(56px)/展开(124px)两种尺寸，
+   * 存角点才不会因为尺寸变化而漂移，也能直接算出当前尺寸下该放哪儿。
+   */
   function restorePosition() {
     var pos = null;
     try { pos = JSON.parse(window.localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
-    if (pos && typeof pos.left === 'number' && typeof pos.top === 'number' && isFinite(pos.left) && isFinite(pos.top)) {
-      anchor.style.left = pos.left + 'px';
-      anchor.style.top = pos.top + 'px';
-      anchor.style.right = 'auto';
-      anchor.style.bottom = 'auto';
-      updateEdges();
-    }
+    if (!pos || typeof pos !== 'object') { return; }
+    var r = anchor.getBoundingClientRect();
+    var right, bottom;
+    if (typeof pos.right === 'number' && typeof pos.bottom === 'number' && isFinite(pos.right) && isFinite(pos.bottom)) {
+      right = pos.right; bottom = pos.bottom;
+    } else if (typeof pos.left === 'number' && typeof pos.top === 'number' && isFinite(pos.left) && isFinite(pos.top)) {
+      // 旧格式存的是左上角，按当前尺寸折算成右下角
+      right = pos.left + r.width; bottom = pos.top + r.height;
+    } else { return; }
+    placeAtCorner(right, bottom, r.width, r.height);
   }
 
   /** 贴着窗口边缘时自动调整气泡/面板的朝向和左右对齐，避免被切掉。 */
@@ -710,17 +758,25 @@
     }
     // 面板和气泡高度差很多，各自带一套翻转阈值，别让面板被挤出屏幕
     var bh = bubble ? bubble.getBoundingClientRect().height : 0;
-    var sh = (sheet && sheet.classList.contains('mpd-open')) ? sheet.getBoundingClientRect().height : sheetHeight;
     root.classList.toggle('mpd-below', r.top < (bh || 120) + 30);
-    root.classList.toggle('mpd-below-sheet', r.top < (sh || 300) + 30);
+    // 翻到下面之前得先看下面够不够：只看「上面够不够」会翻到下面去，
+    // 结果面板整个掉到窗口外，✕ 和按钮全点不到。改成选空间大的一边，
+    // 再按可用空间限高 + 内部滚动，这样挂件放哪都够得着。
+    var roomAbove = r.top - 14 - EDGE;
+    var roomBelow = window.innerHeight - r.bottom - 14 - EDGE;
+    var sheetBelow = roomBelow > roomAbove;
+    root.classList.toggle('mpd-below-sheet', sheetBelow);
+    if (sheet) { sheet.style.maxHeight = Math.max(140, sheetBelow ? roomBelow : roomAbove) + 'px'; }
   }
 
   function savePosition() {
     try {
-      window.localStorage.setItem(POS_KEY, JSON.stringify({
-        left: parseFloat(anchor.style.left),
-        top: parseFloat(anchor.style.top)
-      }));
+      if (!anchor.style.left) {
+        window.localStorage.setItem(POS_KEY, 'null');
+        return;
+      }
+      var r = anchor.getBoundingClientRect();
+      window.localStorage.setItem(POS_KEY, JSON.stringify({ right: r.right, bottom: r.bottom }));
     } catch (err) {}
   }
 
@@ -746,6 +802,9 @@
     gear.setAttribute('aria-label', '挂件设置');
     gear.onclick = function (e) {
       e.stopPropagation();
+      // 收起态下面板是 display:none 的，开面板等于「点了没反应」。
+      // 这时点齿轮直接当成「展开挂件」。
+      if (root.classList.contains('mpd-collapsed')) { expandCollapsed(); return; }
       if (sheet.classList.contains('mpd-open')) { closeSheet(); } else { openSheet(); }
     };
     anchor.appendChild(gear);
@@ -797,8 +856,12 @@
 
     applyScale();
     restorePosition();
+    if (loadMode() === 'collapsed') {
+      var cb = anchor.getBoundingClientRect();
+      root.classList.add('mpd-collapsed');
+      keepBottomRight(cb, anchor.getBoundingClientRect());
+    }
     updateEdges();
-    if (loadMode() === 'collapsed') { root.classList.add('mpd-collapsed'); }
 
     bindEvents();
     startIdleTimer();
@@ -861,9 +924,7 @@
     }
     releaseSound();
     if (root.classList.contains('mpd-collapsed')) {
-      root.classList.remove('mpd-collapsed');
-      saveMode('expanded');
-      showDataBubble();
+      expandCollapsed();
       return;
     }
     if (sheet.classList.contains('mpd-open')) {

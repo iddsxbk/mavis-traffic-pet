@@ -182,6 +182,8 @@
   backdrop-filter: blur(14px);
   display: none;
   pointer-events: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 #mavis-plugin-dock-host .mpd-sheet.mpd-open { display: block; }
 #mavis-plugin-dock-host .mpd-sheet-head {

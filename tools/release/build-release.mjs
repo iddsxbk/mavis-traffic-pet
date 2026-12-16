@@ -38,6 +38,7 @@ const MARKETPLACE_FILES = [
   'assets/mavis-avatar.png',
   'assets/mavis-avatar-happy.png',
   'assets/mavis-avatar-alert.png',
+  'assets/dock-preview.png',
   'pages/pet/index.html',
   'pages/pet/mavis.png',
   'pages/pet/usage.json',

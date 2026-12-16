@@ -52,8 +52,49 @@ const NOTICE = '> **上架包说明**：本包只含两个 Skill 与桌宠形象
 const T1 = '宿主需要先装一次「插件浮动面板」扩展点（见包内 ' + BT + 'tools/code-mod/' + BT + '），之后每次启动 Code 自动挂上。';
 const T2 = '宿主需要先装一次「插件浮动面板」扩展点。**本上架包不含该扩展点与安装脚本**（属本地增强，需自行从源码取用），未安装时这个主形态不会出现，但两个 Skill 照常可用；装好后每次启动 Code 会自动挂上。';
 const NEUTRAL_USAGE = '{\n  \'ok\': false,\n  \'updatedAt\': null,\n  \'tier\': \'\',\n  \'ownKey\': false,\n  \'provider\': \'\',\n  \'route\': \'unknown\',\n  \'plan\': {\n    \'status\': \'unknown\',\n    \'intervalStatus\': 0,\n    \'weeklyStatus\': 0,\n    \'credits\': 0,\n    \'hasFallback\': false,\n    \'usable\': false\n  },\n  \'interval\': { \'label\': \'5 小时窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' },\n  \'weekly\': { \'label\': \'周窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' }\n}\n';
+/** 市场版 README 里要抹掉的「还没上架」提示块（标记包裹）；上架后从 README 删掉标记即可。 */
+const PENDING_OPEN = '<!--MP-PENDING-->';
+const PENDING_CLOSE = '<!--/MP-PENDING-->';
+function stripPending(t) {
+  const parts = t.split(PENDING_OPEN);
+  if (parts.length < 2) { return t; }
+  let out = parts[0];
+  for (let i = 1; i < parts.length; i++) {
+    const j = parts[i].indexOf(PENDING_CLOSE);
+    out += j < 0 ? parts[i] : parts[i].slice(j + PENDING_CLOSE.length);
+  }
+  return out;
+}
+
+/** 把 [标题A, 标题B) 之间的整块替换掉 */
+function replaceSection(t, head, tail, replacement) {
+  const i = t.indexOf(head);
+  if (i < 0) { return t; }
+  const j = t.indexOf(tail, i);
+  if (j < 0) { return t; }
+  return t.slice(0, i) + replacement + t.slice(j);
+}
+
+const A_HEAD = '### 方式 A · 从插件市场装（只要查额度和看图表）';
+const B_HEAD = '### 方式 B · 从 GitHub 装完整包（要右下角挂件）';
+const MARKETPLACE_A = [
+  '### ✅ 你已经从市场装好了',
+  '',
+  '两个 Skill 和对话区宠物卡现在就能用，直接在对话里问：**「我还剩多少额度？」**',
+  '',
+  '- ✅ 两个 Skill 开箱可用，以后自动更新',
+  '- ✅ 对话区宠物卡（带大头形象）开箱可用',
+  '- ⚠️ **右下角浮动挂件不会出现** —— 它需要给宿主打一次补丁，市场装不了（市场包不含改宿主的东西）。那个挂件长什么样，上面有一张实拍图',
+  '',
+  ''
+].join(NL);
+
 const TRANSFORMS = {
-  marketplace: { 'README.md': (t) => NOTICE + t, 'skills/mavis-usage-query/SKILL.md': (t) => t.split(T1).join(T2), 'pages/pet/usage.json': () => NEUTRAL_USAGE },
+  marketplace: {
+    'README.md': (t) => NOTICE + stripPending(replaceSection(t, A_HEAD, B_HEAD, MARKETPLACE_A)),
+    'skills/mavis-usage-query/SKILL.md': (t) => t.split(T1).join(T2),
+    'pages/pet/usage.json': () => NEUTRAL_USAGE
+  },
   full: { 'pages/pet/usage.json': () => NEUTRAL_USAGE }
 };
 

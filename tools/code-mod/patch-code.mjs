@@ -85,9 +85,9 @@ const ASAR = path.join(RES, 'app.asar');
 const PATCHED = path.join(RES, 'app.asar.patched');
 const PATCHED_TMP = path.join(RES, 'app.asar.patched.building');
 const MODULE_SRC = path.join(HERE, 'module', 'plugin-dock.js');
-const TARGET_PATH = 'dist/main/modules/plugin-dock/index.js';
-const ENTRY_PATH = 'dist/main/index.js';
-const REQUIRE_LINE = 'require("./modules/plugin-dock");';
+const TARGET_DIR = 'dist/main/modules/plugin-dock';
+const TARGET_PATH = TARGET_DIR + '/index.js';
+const FALLBACK_ENTRY_PATH = 'dist/main/index.js';
 const APP_IMAGE = process.platform === 'win32' ? 'MiniMax Code.exe' : 'MiniMax Code';
 const APP_EXE = detectAppImage(RES);
 const PLUGIN_ROOT = path.resolve(HERE, '..', '..');
@@ -148,6 +148,35 @@ function setFileEntry(root, rel, entry) {
   }
   if (!node.files) { node.files = {}; }
   node.files[parts[parts.length - 1]] = entry;
+}
+
+/**
+ * 找出宿主真正会执行的入口。
+ * 3.1.27 起主进程入口从 dist/main/index.js 搬到了 dist/main/bundle/index.cjs，
+ * 钩子挂错文件 = 补丁装了但代码永远不执行，所以这里以 package.json 的 main 为准。
+ */
+function resolveEntryPaths(file, header, dataStart) {
+  const paths = [];
+  let main = '';
+  try {
+    const pkgNode = getEntry(header, 'package.json');
+    if (pkgNode && !pkgNode.unpacked) {
+      const j = JSON.parse(readSlice(file, dataStart, pkgNode).toString('utf8'));
+      if (typeof j.main === 'string') { main = j.main.replace(/^\.\//, '').replace(/\\/g, '/'); }
+    }
+  } catch (e) { /* package.json 读不出来就退回默认入口 */ }
+  if (main && getEntry(header, main)) { paths.push(main); }
+  if (getEntry(header, FALLBACK_ENTRY_PATH) && paths.indexOf(FALLBACK_ENTRY_PATH) < 0) { paths.push(FALLBACK_ENTRY_PATH); }
+  return paths;
+}
+
+/** 入口文件里 require 新模块用的相对路径（入口换了，相对路径跟着变）。 */
+function requireLineFor(entryPath) {
+  const i = entryPath.lastIndexOf('/');
+  const dir = i >= 0 ? entryPath.slice(0, i) : '.';
+  let rel = path.posix.relative(dir, TARGET_DIR);
+  if (!rel.startsWith('.')) { rel = './' + rel; }
+  return 'require("' + rel + '");';
 }
 
 function listFiles(root, prefix, out) {
@@ -272,17 +301,27 @@ function verifyPackage(file, opts) {
   if (bad > badList.length) { problems.push('……另有 ' + (bad - badList.length) + ' 个文件异常'); }
 
   const moduleNode = getEntry(info.header, TARGET_PATH);
-  const entryNode = getEntry(info.header, ENTRY_PATH);
+  const entryPaths = resolveEntryPaths(file, info.header, info.dataStart);
   let moduleSrc = '';
   let entrySrc = '';
   if (moduleNode && !moduleNode.unpacked) {
     try { moduleSrc = readSlice(file, info.dataStart, moduleNode).toString('utf8'); } catch (e) { problems.push('新模块读不出来: ' + e.message); }
   } else if (moduleNode) { problems.push('新模块被标成 unpacked，位置不对'); }
-  if (entryNode && !entryNode.unpacked) {
-    try { entrySrc = readSlice(file, info.dataStart, entryNode).toString('utf8'); } catch (e) { problems.push('入口文件读不出来: ' + e.message); }
+  let hasRequire = false;
+  const entryDetail = [];
+  for (const ep of entryPaths) {
+    const en = getEntry(info.header, ep);
+    if (!en || en.unpacked) { continue; }
+    let src = '';
+    try { src = readSlice(file, info.dataStart, en).toString('utf8'); } catch (e) { problems.push('入口文件读不出来: ' + ep); continue; }
+    const ok = src.indexOf(requireLineFor(ep)) >= 0;
+    if (ok && !hasRequire) { hasRequire = true; entrySrc = src; }
+    entryDetail.push(ep + (ok ? ' [钩子已挂]' : ' [无钩子]'));
   }
-  const hasRequire = entrySrc.indexOf(REQUIRE_LINE) >= 0;
-  if (moduleNode && !hasRequire) { problems.push('入口缺少 require 钩子'); }
+  if (moduleNode && !hasRequire) { problems.push('入口缺少 require 钩子：' + (entryDetail.join('、') || '找不到入口文件')); }
+  if (moduleNode && entrySrc && entrySrc.length < 40 * 1024 * 1024) {
+    try { new vm.Script(entrySrc, { filename: 'entry.js' }); } catch (e) { problems.push('入口文件语法错误: ' + e.message); }
+  }
   if (moduleSrc) {
     try { new vm.Script(moduleSrc, { filename: 'plugin-dock.js' }); } catch (e) { problems.push('新模块语法错误: ' + e.message); }
   }
@@ -291,6 +330,8 @@ function verifyPackage(file, opts) {
     problems: problems,
     hasRequire: hasRequire,
     hasModule: !!moduleNode,
+    entryPaths: entryPaths,
+    entryDetail: entryDetail,
     moduleBytes: moduleSrc.length,
     files: all.length,
     checked: checked,
@@ -350,20 +391,26 @@ async function build() {
   const stat = fs.statSync(base);
   const info = readHeader(base);
   const dataLen = stat.size - info.dataStart;
-  const entryNode = getEntry(info.header, ENTRY_PATH);
-  if (!entryNode || entryNode.unpacked) { say('基线包里找不到入口文件 ' + ENTRY_PATH); process.exit(3); }
+  const entryPaths = resolveEntryPaths(base, info.header, info.dataStart);
+  if (!entryPaths.length) { say('基线包里找不到入口文件（package.json 的 main 与 ' + FALLBACK_ENTRY_PATH + ' 都没有）'); process.exit(3); }
+  say('入口文件：' + entryPaths.join('、'));
 
   // 关键：头和数据必须来自同一个文件
-  const origEntry = readSlice(base, info.dataStart, entryNode).toString('utf8');
-  let patchedEntry = origEntry;
-  if (patchedEntry.indexOf(REQUIRE_LINE) < 0) {
-    patchedEntry = patchedEntry.replace(/\s*$/, '\n\n// plugin-dock: 插件浮动面板扩展点\n' + REQUIRE_LINE + '\n');
-  }
   const moduleContent = fs.readFileSync(MODULE_SRC);
-  const appended = [
-    { rel: ENTRY_PATH, content: Buffer.from(patchedEntry, 'utf8') },
-    { rel: TARGET_PATH, content: moduleContent }
-  ];
+  const appended = [];
+  for (const ep of entryPaths) {
+    const entryNode = getEntry(info.header, ep);
+    if (!entryNode || entryNode.unpacked) { continue; }
+    const origEntry = readSlice(base, info.dataStart, entryNode).toString('utf8');
+    const line = requireLineFor(ep);
+    let patchedEntry = origEntry;
+    if (patchedEntry.indexOf(line) < 0) {
+      patchedEntry = patchedEntry.replace(/\s*$/, '\n\n// plugin-dock: 插件浮动面板扩展点\n' + line + '\n');
+    }
+    appended.push({ rel: ep, content: Buffer.from(patchedEntry, 'utf8') });
+  }
+  if (!appended.length) { say('入口文件读不出来，无法打补丁。'); process.exit(3); }
+  appended.push({ rel: TARGET_PATH, content: moduleContent });
   let cursor = dataLen;
   for (const item of appended) { item.offset = cursor; cursor += item.content.length; }
   for (const item of appended) {
@@ -532,7 +579,7 @@ function verify() {
   say(check.ok ? '当前 app.asar 全量校验通过。' : '校验发现问题：');
   for (const p of check.problems) { say('  ! ' + p); }
   say('文件总数 ' + check.files + '，核对 ' + check.checked + '，跳过 unpacked ' + check.skipped + '，异常 ' + check.bad);
-  say('入口钩子: ' + (check.hasRequire ? '有' : '无') + ' / 新模块: ' + (check.hasModule ? check.moduleBytes + ' 字节' : '无'));
+  say('入口钩子: ' + (check.hasRequire ? '有' : '无') + (check.entryDetail && check.entryDetail.length ? '（' + check.entryDetail.join('、') + '）' : '') + ' / 新模块: ' + (check.hasModule ? check.moduleBytes + ' 字节' : '无'));
 }
 
 function status() {
@@ -557,7 +604,7 @@ async function precheck() {
   const v = verifyPackage(ASAR, { full: true });
   say('  大小 ' + v.fileSize + ' / 文件 ' + v.files + ' / 已核对 ' + v.checked + ' / unpacked 跳过 ' + v.skipped);
   say('  带补丁：' + (v.hasModule ? '是（模块 ' + v.moduleBytes + ' 字节）' : '否'));
-  say('  入口 require 钩子：' + (v.hasRequire ? '有' : '无'));
+  say('  入口 require 钩子：' + (v.hasRequire ? '有' : '无') + (v.entryDetail && v.entryDetail.length ? '（' + v.entryDetail.join('、') + '）' : ''));
   say('  全量 SHA256：' + (v.ok ? '通过' : '失败'));
   for (const p of v.problems) { say('    ! ' + p); }
   say('');

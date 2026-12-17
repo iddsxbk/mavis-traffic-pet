@@ -7,7 +7,11 @@
 在 `app.asar` 里加了一个主进程模块：
 
 - `dist/main/modules/plugin-dock/index.js`（新增）
-- `dist/main/index.js`（末尾加一行 `require("./modules/plugin-dock");`）
+- 宿主主进程入口（末尾加一行 `require(".../modules/plugin-dock");`）
+
+入口不是写死的：补丁器读 `package.json` 的 `main` 字段来定位真实入口。
+3.1.27 起入口是 `dist/main/bundle/index.cjs`（老版本是 `dist/main/index.js`），
+相对路径也跟着入口目录自动算。旧的 `dist/main/index.js` 也会顺手打一份，跨版本都兜得住。
 
 这个模块做的事：
 

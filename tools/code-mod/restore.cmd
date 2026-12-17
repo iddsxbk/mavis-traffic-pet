@@ -1,27 +1,37 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
+setlocal
+set "SCRIPT=%~dp0patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%~dp0..\..\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" (
+  echo [x] patch-code.mjs not found.
+  echo     Keep this file inside the tools\code-mod folder of the plugin.
+  pause
+  exit /b 1
+)
+for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [x] 没找到 node，请先安装 Node.js。
+  echo [x] node not found. Please install Node.js first.
   pause
   exit /b 1
 )
-
 echo ============================================================
-echo   回滚 MiniMax Code 的 app.asar 到原始状态
+echo   Rollback the MiniMax Code app.asar to its original state
 echo ============================================================
 echo.
-echo 流程：校验备份包 -> 等待 Code 退出 -> 换回原始包
-echo （带补丁的那份会另存一份，不会丢）
+echo   1) verify the backup package
+echo   2) wait for MiniMax Code to quit
+echo   3) restore the original app.asar
 echo.
-node patch-code.mjs restore
+node "%SCRIPT%" restore
 if errorlevel 1 (
   echo.
-  echo [x] 失败。备份包本身可能有问题，把报错发我。
+  echo [x] Failed. The backup package may be broken, send me the log.
   pause
   exit /b 1
 )
 echo.
-echo [√] 已回滚，手动打开 MiniMax Code 即可。
+echo [OK] Rolled back. Just open MiniMax Code again.
 pause

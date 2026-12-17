@@ -1,32 +1,40 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
+setlocal
+set "SCRIPT=%~dp0patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%~dp0..\..\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" (
+  echo [x] patch-code.mjs not found.
+  echo     Keep this file inside the tools\code-mod folder of the plugin.
+  pause
+  exit /b 1
+)
+for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [x] 没找到 node，请先安装 Node.js。
+  echo [x] node not found. Please install Node.js first.
   pause
   exit /b 1
 )
-
 echo ============================================================
-echo   Mavis 流量桌宠 —— 给 MiniMax Code 装「插件浮动面板」扩展点
+echo   Mavis Traffic Pet - install the plugin floating panel hook
 echo ============================================================
 echo.
-echo 流程：
-echo   1) 重新打包，并做全量 SHA256 校验（不通过就中止，不会安装）
-echo   2) 等待 MiniMax Code 退出（托盘图标右键 -> 退出）
-echo   3) 备份原包 -> 替换 -> 再全量校验，不通过自动回滚
-echo   4) 自动重启 MiniMax Code
+echo   1) repackage and verify all SHA256 digests (abort on mismatch)
+echo   2) wait for MiniMax Code to quit (tray icon, right click, Quit)
+echo   3) backup app.asar, replace, verify again, auto rollback on failure
+echo   4) auto restart MiniMax Code
 echo.
-echo 原包随时可以用 restore.cmd 回滚。
+echo   Rollback anytime with restore.cmd
 echo.
-node patch-code.mjs apply
+node "%SCRIPT%" apply
 if errorlevel 1 (
   echo.
-  echo [x] 失败。请把上面红色报错内容发我。
+  echo [x] Failed. Please send me the error output above.
   pause
   exit /b 1
 )
 echo.
-echo [√] 搞定。Code 窗口右下角会出现 Mavis 大头，点小齿轮打开挂件设置。
+echo [OK] Done. The Mavis avatar shows up in the bottom-right of Code.
 pause

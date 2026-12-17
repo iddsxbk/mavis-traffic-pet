@@ -1,17 +1,26 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo [x] 没找到 node，请先安装 Node.js。
+setlocal
+set "SCRIPT=%~dp0patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%~dp0..\..\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" set "SCRIPT=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\patch-code.mjs"
+if not exist "%SCRIPT%" (
+  echo [x] patch-code.mjs not found.
+  echo     Keep this file inside the tools\code-mod folder of the plugin.
   pause
   exit /b 1
 )
-
+for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
+where node >nul 2>nul
+if errorlevel 1 (
+  echo [x] node not found. Please install Node.js first.
+  pause
+  exit /b 1
+)
 echo ============================================================
-echo   补丁器体检 —— 不需要退出 MiniMax Code
+echo   Patch tool self check - no need to quit MiniMax Code
 echo ============================================================
 echo.
-node patch-code.mjs precheck
+node "%SCRIPT%" precheck
 echo.
 pause

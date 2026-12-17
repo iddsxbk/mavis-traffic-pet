@@ -29,14 +29,14 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
   但因为 `token_plan_credit_fallback_enabled: true` 且积分余额 > 0，请求**照常成功**，只是从积分池扣点
   （`credit_packages_details[0].usage_count` 随消耗同步上涨），**不会 429**。
   只有积分也扣到 0 才会真的报「Token Plan 限额已达」。
-  所以「周额度用尽」≠「不能用」，要看积分余额：**有积分兜底 = 还能跑**。
+  所以「周额度用尽」≠「不能用」，要看积分：**兜底开关开着且积分余额 > 0 = 还能跑**（开关关着或余额为 0 都不算兜底）。
   判定字段：`plan.creditCovering`（正在用积分顶）、`plan.credits`（剩余点数）、`plan.creditsUsed` / `plan.creditsTotal`（已用/总量）。
 - 签到获得的积分在非促销期不能用于图像/视频生成。
 - **切到自有 API key 后，M Plan 额度不再被消耗**：唯一可行路径是在 `config.yaml` 注册 **`custom_provider`**
   （`api: anthropic-messages` + `baseURL: https://api.minimax.cn/anthropic/v1` + `authMode: api-key`），并把 `defaultModel` 指向它。
   **只设 `minimaxModelSource: minimax_api_key` 没有用**：宿主 `applyRequiredProviderOverrides()` 会把 `provider.minimax.options`
   钉回托管 baseURL，路由仍是 `managed_token_plan`，照样扣 M Plan。
-- 脚本与挂件都按「先订阅、后走向」输出：`M 订阅：正常 / 周额度已用尽（附积分余额与兜底情况）`
+- 脚本与挂件都按「先订阅、后走向」输出：`M 订阅：正常 / 5 小时窗口已用尽 / 周额度已用尽 / 5 小时窗口与周额度都已用尽`（附积分余额与兜底情况）—— 哪一档用尽要说清楚，别把「5 小时窗口用尽」说成「周额度用尽」
   → `流量走向：自有 API Key / 托管 M Plan`。回答额度问题时先说订阅状态，再说流量走向。
 - **气泡按走法换内容**：走**订阅**时显示 5 小时 / 周窗口两条额度条；走**自有 API Key** 时改成
   dsh 那套「账号余额 ¥xx」头牌（大号余额 + 现金/券/授信拆分 + 近期消耗），M 订阅状态仍然保留在下面一行。
@@ -59,7 +59,7 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
    ```
 
    插件目录就是本包根目录（相对本 SKILL.md 的路径是 `../../scripts/query-usage.mjs`）。
-   脚本会自动定位 MCode 数据目录（`--data-dir` 参数 → `MINIMAX_DATA_DIR` 环境变量 → `~/.minimax`），
+   脚本会自动定位 MCode 数据目录（`--data-dir` 参数 → `MINIMAX_DATA_DIR` → `MAVIS_DATA_DIR` → `MCODE_DATA_DIR` → `MINIMAX_HOME` 环境变量 → `~/.minimax`），
    并把最新结果写入 `pages/pet/usage.json`。
 
    需要纯 JSON 时加 `--json`；只想查不想刷新桌宠时加 `--no-write`。
@@ -78,7 +78,7 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
 
 3. 给出**下一步建议**（按实际数字选一条）：
    - 周额度 < 90%：正常，说明还够用。
-   - 周额度 ≥ 90%：提醒生图/生视频会受限，可选 ①等周额度刷新 ②买积分包（需在设置里打开"自动扣除积分"）③升级套餐档位。
+   - 周额度 ≥ 90%：提醒生图会受 general 池的总量闸影响（视频配额接口没返回、状态未知，别用周窗口推断视频还能不能用），可选 ①等周额度刷新 ②买积分包（需在设置里打开"自动扣除积分"）③升级套餐档位。
    - 脚本报错：说明具体原因（未登录 / 接口异常），不要含糊带过。
 
 4. 刷新语义分两种，别搞混：
@@ -98,7 +98,7 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
 
 - 每日总量 = `total_input_token + total_output_token`。`total_input_token` 已经包含缓存读取，**不要**再把 `total_cache_read_token` 加一遍。
 - 每个模型的贡献 = 该模型 `input_token + output_token`。**不要**用上游自带的 `total_token`，那个字段把缓存重复计了一次。
-- 缓存命中率 = `total_cache_read_token / total_input_token`。
+- 缓存命中率 = `total_cache_read_token / total_input_token * 100`（百分数；分母为 0 或字段缺失时标记为未知，不要写 0）。
 
 4. 用文字汇报：7 天总量、峰值日及占比、有消耗的天数、模型占比、缓存命中率。
 

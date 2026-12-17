@@ -9,7 +9,7 @@
  *   node query-usage.mjs --data-dir <dir>  # 指定 MCode 数据目录
  *
  * 数据目录解析顺序：
- *   --data-dir 参数 → MINIMAX_DATA_DIR / MCODE_DATA_DIR / MINIMAX_HOME 环境变量 → ~/.minimax
+ *   --data-dir 参数 → MINIMAX_DATA_DIR / MAVIS_DATA_DIR / MCODE_DATA_DIR / MINIMAX_HOME 环境变量 → ~/.minimax
  */
 
 import fs from 'node:fs'
@@ -27,7 +27,7 @@ const val = (f) => {
 function resolveDataDir() {
   const fromArg = val('--data-dir')
   if (fromArg) return path.resolve(fromArg)
-  for (const key of ['MINIMAX_DATA_DIR', 'MCODE_DATA_DIR', 'MINIMAX_HOME']) {
+  for (const key of ['MINIMAX_DATA_DIR', 'MAVIS_DATA_DIR', 'MCODE_DATA_DIR', 'MINIMAX_HOME']) {
     if (process.env[key]) return path.resolve(process.env[key])
   }
   return path.join(os.homedir(), '.minimax')
@@ -146,33 +146,46 @@ async function lastUsedModel() {
  *   1) 优先看状态库里最近一次实际调用的模型（在界面里换模型不一定写回 defaultModel，只看 config 会误判）
  *   2) 兜底看 config.yaml 的 defaultModel
  */
+/** YAML 标量可能带成对的单引号/双引号，取值时要剥掉再当模型标识用 */
+function stripYamlScalar(s) {
+  if (typeof s !== 'string') return s
+  const t = s.trim()
+  if (t.length >= 2) {
+    const a = t.charCodeAt(0)
+    const b = t.charCodeAt(t.length - 1)
+    const DQ = 34
+    const SQ = 39
+    if ((a === DQ && b === DQ) || (a === SQ && b === SQ)) return t.slice(1, -1)
+  }
+  return t
+}
+
 async function detectRoute() {
   const out = { ownKey: false, provider: null, model: null, source: 'none', defaultModel: null, baseURL: null }
   let text = ''
   try { text = fs.readFileSync(path.join(DATA_DIR, 'config.yaml'), 'utf8') } catch (e) {}
   const cfgLines = text.split(/\r?\n/)
   for (const line of cfgLines) {
-    const m = line.match(/^defaultModel:\s*(\S+)/)
-    if (m) { out.defaultModel = m[1]; break }
+    const m = line.match(/^defaultModel:\s*(.+?)\s*$/)
+    if (m) { out.defaultModel = stripYamlScalar(m[1]); break }
   }
 
   const last = await lastUsedModel()
   if (last) {
     out.model = last.model
     out.source = 'session'
-    const p = parseModelRef(last.model)
-    out.ownKey = p.ownKey
-    out.provider = p.provider
+  } else if (out.defaultModel) {
+    out.model = out.defaultModel
+    out.source = 'config'
+  } else {
     return out
   }
-
-  if (!out.defaultModel) { return out }
-  out.model = out.defaultModel
-  out.source = 'config'
-  const p = parseModelRef(out.defaultModel)
+  const p = parseModelRef(out.model)
   out.ownKey = p.ownKey
   out.provider = p.provider
-  if (out.defaultModel.startsWith('custom_provider:')) {
+  // 托管网关判定对「最近调用的模型」和「默认模型」一视同仁：
+  // 选中哪个 provider，就对哪个 provider 做同一套 baseURL 检查
+  if (out.model.startsWith('custom_provider:')) {
     const id = p.provider
     let inBlock = false
     for (const line of cfgLines) {
@@ -184,8 +197,8 @@ async function detectRoute() {
         continue
       }
       if (indent <= 2 && t2 !== id + ':') { break }
-      const b = t2.match(/^baseURL:\s*(\S+)/)
-      if (b) { out.baseURL = b[1]; break }
+      const b = t2.match(/^baseURL:\s*(.+?)\s*$/)
+      if (b) { out.baseURL = stripYamlScalar(b[1]); break }
     }
     if (out.baseURL && out.baseURL.indexOf('agent.minimax.cn') >= 0) { out.ownKey = false }
   }
@@ -281,18 +294,27 @@ try {
 const intervalStatus = Number(pool.current_interval_status || 0)
 const weeklyStatus = Number(pool.current_weekly_status || 0)
 const exhausted = weeklyStatus === 2 || intervalStatus === 2
+// 积分兜底可用性：开关开着 **且** 还有余额才算数（历史已扣过积分不代表现在还能续跑）
+const creditFallbackAvailable = !!(credits && credits.fallbackEnabled && credits.remaining > 0)
+// 哪一档用尽了要分开说，不能把「5 小时窗口用尽」说成「周额度用尽」
+const exhaustedScope = intervalStatus === 2 && weeklyStatus === 2 ? 'both'
+  : (intervalStatus === 2 ? 'interval' : (weeklyStatus === 2 ? 'weekly' : ''))
+const exhaustedLabel = exhaustedScope === 'both' ? '5 小时窗口与周额度都已用尽'
+  : (exhaustedScope === 'interval' ? '5 小时窗口已用尽'
+    : (exhaustedScope === 'weekly' ? '周额度已用尽' : '正常'))
 const plan = {
   status: exhausted ? 'exhausted' : 'ok',
+  exhaustedScope: exhaustedScope,
   intervalStatus: intervalStatus,
   weeklyStatus: weeklyStatus,
   credits: credits ? credits.remaining : null,
   creditsUsed: credits ? credits.used : null,
   creditsTotal: credits ? credits.total : null,
-  hasFallback: !!(credits && credits.remaining > 0),
+  hasFallback: creditFallbackAvailable,
   // 周额度用尽后能不能继续跑：积分兜底开着且有余额 = 能跑（自动改扣积分）
-  usable: !exhausted || !!(credits && credits.remaining > 0),
-  // 正在用积分兜底：额度已尽 + 兜底开着 + 积分已经被扣过
-  creditCovering: exhausted && !!(credits && credits.fallbackEnabled) && credits.used > 0,
+  usable: !exhausted || creditFallbackAvailable,
+  // 正在用积分兜底：额度已尽 + 兜底可用 + 积分已经被扣过
+  creditCovering: exhausted && creditFallbackAvailable && credits.used > 0,
   creditFallbackEnabled: credits ? !!credits.fallbackEnabled : false,
   creditPackageName: credits ? credits.packageName : '',
   creditExpiresAt: credits ? credits.expiresAt : null,
@@ -353,11 +375,11 @@ if (has('--json')) {
   console.log('5 小时窗口：已用 ' + intervalUsed + '%  /  剩余 ' + snapshot.interval.remaining + '%   （' + snapshot.interval.resetIn + '后重置）')
   console.log('周窗口    ：已用 ' + weeklyUsed + '%  /  剩余 ' + snapshot.weekly.remaining + '%   （' + snapshot.weekly.resetIn + '后重置）')
   console.log('')
-  console.log('M 订阅：' + (plan.status === 'exhausted' ? '周额度已用尽' : '正常') +
+  console.log('M 订阅：' + (plan.status === 'exhausted' ? exhaustedLabel : '正常') +
     (plan.credits === null ? '' : '，积分余额 ' + plan.credits + (plan.creditsUsed ? '（已用 ' + plan.creditsUsed + '）' : '')) +
     (plan.status === 'exhausted' && !plan.hasFallback ? '（无积分兜底，切回 M Plan 会 429）' :
       (plan.status === 'exhausted' && plan.creditCovering ? '（已自动改扣积分，仍可继续用）' :
-       (plan.status === 'exhausted' ? '（积分兜底已开启，可用积分续跑）' : ''))))
+       (plan.status === 'exhausted' ? '（积分兜底已开启且有余额，可用积分续跑）' : ''))))
   console.log('流量走向：' + (provider.ownKey ? ('自有 API Key（' + (provider.provider || 'api key') + '），不消耗 M Plan') : '托管 M Plan'))
   console.log('  判据：' + (provider.source === 'session' ? ('最近实际调用 ' + provider.model) : (provider.source === 'config' ? ('config.yaml 默认模型 ' + (provider.model || '未设置')) : '无法判定')))
   if (provider.source === 'session' && provider.defaultModel && provider.defaultModel !== provider.model) {

@@ -131,7 +131,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
         </li>
         <li>
           <span class="i-date">周额度</span>
-          <span class="i-text">已用满 100%，图片与视频模型只消耗周额度</span>
+          <span class="i-text">已用满 100%，图片走 general 池同样受两档约束，视频配额未知</span>
         </li>
       </ul>
     </div>
@@ -262,7 +262,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
 }());
   </mavis-script>
   <mavis-fallback>
-近 7 天（12-10 ~ 12-16）共消耗 18,735,246 token，其中 12-15 一天占 16,869,180 token（90.0%），12-16 为 1,866,066 token，其余 5 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.9997%、MiniMax-H3-768P 占 0.0003%（合计 56 token），整体缓存命中率 96.28%。额度方面：5 小时窗口已用 11%（3 小时 50 分后重置），周窗口已用满 100%（5 天 9 小时后重置），图片与视频模型只消耗周额度。
+近 7 天（12-10 ~ 12-16）共消耗 18,735,246 token，其中 12-15 一天占 16,869,180 token（90.0%），12-16 为 1,866,066 token，其余 5 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.9997%、MiniMax-H3-768P 占 0.0003%（合计 56 token），整体缓存命中率 96.28%。额度方面：5 小时窗口已用 11%（3 小时 50 分后重置），周窗口已用满 100%（5 天 9 小时后重置）。图片走 general 池、同样受这两档约束；视频是独立配额，接口未返回、状态未知，不能由周窗口推断。
 
 关键数据点：
 - 12-15：16,869,180 token（占 90.0%），当天 56 次视频生成

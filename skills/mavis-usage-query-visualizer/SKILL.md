@@ -57,7 +57,7 @@ description: 把 Mavis 流量查询拿到的额度窗口与近 7 天每日 token
 4. 按 `references/data-schema.json` 的口径归并：
    - 每日 `totalToken` = 当天 `total_input_token + total_output_token`（`total_input_token` 已含缓存读取，**不要**再加一次 `total_cache_read_token`）；
    - 每个模型的 `totalToken` = 该模型 `input_token + output_token`（同理，**不要**用它自带的 `total_token` 字段，那个口径重复计了缓存）；
-   - `cacheHitPercent` = 当天 `total_cache_read_token / total_input_token`。
+   - `cacheHitPercent` = 当天 `total_cache_read_token / total_input_token * 100`（百分数，口径以 `references/data-schema.json` 为准；`total_input_token` 为 0 或缺失时标记为未知/null，不要写 0）。
 5. 空数组、字段缺失或接口报错时，走"错误/空状态"处理，不要用 0 冒充真实用量。
 
 ## 渲染规则

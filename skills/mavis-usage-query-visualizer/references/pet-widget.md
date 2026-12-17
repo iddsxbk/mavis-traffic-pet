@@ -9,7 +9,7 @@
 - 用户要"图表""看板""明细""模型构成" —— 出完整仪表盘（见 `examples.md`）。
 
 宠物卡 = 大头 + 气泡（周额度 / 5h 额度 / 数据时间）+ 近 7 天柱状图 + 2 个按钮。
-结构与下面模板完全一致，只换 `<mavis-data>` 里的真实数值。
+结构与下面模板完全一致；换真实数值时**必须同步改三处**：`<mavis-data>` 的数据、`<mavis-meta>` 的 summary、`<mavis-fallback>` 的兜底文本 —— 三者都来自同一份当前快照，日期、额度、总量、模型占比不能互相打架。
 
 ## 头像素材
 
@@ -86,7 +86,7 @@
     body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:14px; }
     .pet-row { display:flex; gap:14px; align-items:flex-start; position:relative; }
     .say { position:absolute; left:112px; bottom:96px; max-width:280px; padding:9px 12px; border-radius:12px; background: var(--mw-surface); border:1px solid var(--mw-border); color: var(--mw-text); font-size:13px; line-height:1.45; opacity:0; transform:scale(.72) translateY(8px); transform-origin:left bottom; pointer-events:none; transition:opacity 180ms ease, transform 220ms cubic-bezier(.34,1.56,.64,1); }
-    .say.is-on { opacity:1; transform:scale(1) translateY(0); }
+    .say.is-on { opacity:1; transform:scale(1) translateY(0); pointer-events:auto; }
     .say:hover { border-color: var(--mw-accent); }
     .say::after { content:""; position:absolute; left:-6px; bottom:13px; width:11px; height:11px; background: var(--mw-surface); border-left:1px solid var(--mw-border); border-bottom:1px solid var(--mw-border); transform:rotate(45deg); }
     .avatar-wrap { position:relative; width:120px; height:120px; flex:none; cursor:pointer; user-select:none; -webkit-user-select:none; }
@@ -168,6 +168,8 @@
   var audioCtx = null;
   var sayEl = el("pet-say");
   var sayTimer = null;
+  var sayPaused = false;
+  var sayRemaining = SAY_MS;
   var sayDeadline = 0;
   var sayIndex = -1;
   var sayOpen = false;
@@ -232,9 +234,13 @@
   }
   function pauseSayClock() {
     if (sayTimer) { clearTimeout(sayTimer); sayTimer = null; }
+    // 暂停要记住剩余时间，恢复时重设 deadline，否则悬停等于没暂停
+    if (sayOpen) { sayRemaining = Math.max(0, sayDeadline - Date.now()); sayPaused = true; }
   }
   function resumeSayClock() {
-    if (sayOpen) tickSayClock();
+    if (!sayOpen) return;
+    if (sayPaused) { sayDeadline = Date.now() + sayRemaining; sayPaused = false; }
+    tickSayClock();
   }
   function showSay() {
     if (!sayEl) return;
@@ -243,6 +249,8 @@
     sayEl.textContent = pool[sayIndex];
     sayEl.classList.add("is-on");
     sayOpen = true;
+    sayPaused = false;
+    sayRemaining = SAY_MS;
     sayDeadline = Date.now() + SAY_MS;
     tickSayClock();
   }
@@ -250,6 +258,7 @@
     if (!sayEl) return;
     sayEl.classList.remove("is-on");
     sayOpen = false;
+    sayPaused = false;
     sayIndex = -1;
     pauseSayClock();
   }
@@ -415,7 +424,7 @@
 })();
   </mavis-script>
   <mavis-fallback>
-周额度已用 100%（5 天 8 小时后重置），5 小时窗口已用 11%（2 小时 48 分后重置）。近 7 天共消耗 18,735,246 token：12-15 占 16,869,180（90.0%），12-16 为 1,866,066，其余 5 天为 0。模型构成：MiniMax-M3.1-Flash 占 99.9997%，MiniMax-H3-768P 占 0.0003%。注意：生图与视频模型只消耗周额度，不吃 5 小时窗口。
+周额度已用 100%（5 天 8 小时后重置），5 小时窗口已用 11%（2 小时 48 分后重置）。近 7 天共消耗 18,735,246 token：12-15 占 16,869,180（90.0%），12-16 为 1,866,066，其余 5 天为 0。模型构成：MiniMax-M3.1-Flash 占 99.9997%，MiniMax-H3-768P 占 0.0003%。注意：图片走 general 池、同样受 5 小时与周两档约束；视频是独立配额（接口未返回，状态未知），不能由周窗口推断。
   </mavis-fallback>
 </mavis-widget>
 ```

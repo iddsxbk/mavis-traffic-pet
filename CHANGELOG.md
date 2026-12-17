@@ -2,6 +2,23 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.21
+
+- **按 Marketplace AI 代码审查意见修一轮**：上架包被 AI 审查打回（发布失败），19 条意见逐条处理
+- **市场版不再承诺「当日累计花销」**：那是右下角挂件（完整包）用两次余额差值算的，市场包没有挂件，
+  所以市场版 `plugin.json` 的 description 与 exampleQueries 都不再提它，技能文档里对应的说明也一并撤掉
+- **积分兜底判据统一**：之前只看余额、没看「自动扣除积分」开关，历史已扣过积分会被误判成还能续跑；
+  现在 `hasFallback` / `usable` / `creditCovering` 与文字输出统一按「开关开着 **且** 余额 > 0」判断
+- **窗口用尽不再一律说成「周额度已用尽」**：5 小时窗口与周窗口分开报，新增 `plan.exhaustedScope`
+- **数据目录解析补上 `MAVIS_DATA_DIR`**：`--data-dir` → `MINIMAX_DATA_DIR` → `MAVIS_DATA_DIR` → `MCODE_DATA_DIR` → `MINIMAX_HOME` → `~/.minimax`
+- **`config.yaml` 的 `defaultModel` 带引号不再误判**：按 YAML 标量语义剥掉成对的单/双引号；
+  托管网关判定对「最近调用的模型」和「默认模型」一视同仁
+- **缓存命中率口径统一成百分数**：`total_cache_read_token / total_input_token * 100`，分母为 0 时标记未知
+- **图片与视频额度口径统一**：图片走 general 池、同样受 5 小时与周两档约束；视频是独立配额，
+  接口没返回就标未知，不再由周窗口推断
+- **宠物卡悬停暂停真的能暂停**：`.say.is-on` 恢复 `pointer-events`，暂停时记住剩余时间、恢复时重设 deadline
+- 换真实快照时要求同步更新 `mavis-meta` 与 `mavis-fallback`，不能只换 `mavis-data`
+
 ## 1.21.20
 
 - **嵌套的 GenUI 契约文档不再叫 `SKILL.md`**：Marketplace 校验要求包内每个 `SKILL.md`

@@ -28,7 +28,7 @@ description: 把 Mavis 流量查询拿到的额度窗口与近 7 天每日 token
 
 ## 开始前必读
 
-1. `references/genui-widget/SKILL.md` —— 完整基础契约（DSL、安全、主题、渲染器、交互）。
+1. `references/genui-widget/GENUI-WIDGET.md` —— 完整基础契约（DSL、安全、主题、渲染器、交互）。
 2. `references/genui-widget/references/color-system.md` —— `--mw-*` 令牌与 Chart.js 取色方式。
 3. `references/pet-widget.md` —— **内部桌宠卡片**的模板与硬约束（默认形态）。
 4. `references/data-schema.json` —— 字段口径（哪些字段能相加、哪些不能）。

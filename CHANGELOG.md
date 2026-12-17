@@ -2,6 +2,15 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.20
+
+- **嵌套的 GenUI 契约文档不再叫 `SKILL.md`**：Marketplace 校验要求包内每个 `SKILL.md`
+  都必须在 `plugin.json` 的 `skills` 里登记（UNREFERENCED_CAPABILITY），所以
+  `references/genui-widget/SKILL.md` 改名为 `references/genui-widget/GENUI-WIDGET.md`，
+  去掉 frontmatter、只留契约正文。它本来就只是被 `mavis-usage-query-visualizer`
+  按需引用的参考资料，不是第三个技能，宿主此前也没有把它当成技能加载
+- `genui.json` 的 `sourceDigest` 同步改指新文件名下的基础文件摘要，复制脚本 `copy-genui-foundation.mjs` 也一并更新
+
 ## 1.21.19
 
 - **市场包去掉 `appearance` 能力**：Marketplace 校验拒收带 `appearance` 的第三方包

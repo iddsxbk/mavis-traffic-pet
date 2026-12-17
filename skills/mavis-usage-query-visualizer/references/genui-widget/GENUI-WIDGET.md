@@ -1,11 +1,8 @@
----
-name: genui-widget
-description:
-  'GenUI widget authoring infrastructure — provides the <mavis-widget> DSL protocol, security
-  constraints, --mw-* theme token system, Chart.js/CSS/SVG rendering patterns, and sendPrompt
-  interaction mechanism. Business skills (data-visualize, financial-analysis, etc.) compose on top
-  of this to output widgets. Not directly triggered — loaded by reference from business skills.'
----
+> **本文档不是独立 Skill**：它是 `minimax/genui-widget` 技能的基础契约副本
+> （`skills/mavis-usage-query-visualizer/genui.json` 的 `forkedFrom` 指向它），
+> 由 `mavis-usage-query-visualizer` 技能按需引用。文件名不叫 `SKILL.md` 是有意的：
+> Marketplace 校验要求包内每个 `SKILL.md` 都必须在 `plugin.json` 的 `skills` 里登记
+> （UNREFERENCED_CAPABILITY），而它只是参考资料，不该被当成第三个技能。
 
 # GenUI Widget
 

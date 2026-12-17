@@ -18,7 +18,7 @@ const SEG_RE = new RegExp('^[A-Za-z0-9._-]+$');
 const LIMITS = { maxFiles: 1024, maxEntries: 2048, maxFileBytes: 16 * 1024 * 1024, maxTotalBytes: 64 * 1024 * 1024, maxPathBytes: 512, maxSegmentBytes: 128, maxPathSegments: 16 };
 
 const SKILL_REFS = [
-  'skills/mavis-usage-query-visualizer/references/genui-widget/SKILL.md',
+  'skills/mavis-usage-query-visualizer/references/genui-widget/GENUI-WIDGET.md',
   'skills/mavis-usage-query-visualizer/references/genui-widget/references/color-system.md',
   'skills/mavis-usage-query-visualizer/references/genui-widget/references/visual-rules.md',
   'skills/mavis-usage-query-visualizer/references/genui-widget/references/widget-patterns.md',

@@ -10,6 +10,7 @@
   去掉 frontmatter、只留契约正文。它本来就只是被 `mavis-usage-query-visualizer`
   按需引用的参考资料，不是第三个技能，宿主此前也没有把它当成技能加载
 - `genui.json` 的 `sourceDigest` 同步改指新文件名下的基础文件摘要，复制脚本 `copy-genui-foundation.mjs` 也一并更新
+- **上架提交已受理**：submission_id `PLUGIN-202612170405`（2026-12-17），Marketplace V1 校验已通过，当前状态「待 MR 审批」；README 的市场状态提示同步改成「已提交、等待审批」
 
 ## 1.21.19
 

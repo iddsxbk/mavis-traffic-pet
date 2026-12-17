@@ -243,7 +243,14 @@ for (const v of want) {
   const missing = [];
   for (const rel of files) {
     const abs = path.join(ROOT, rel.split('/').join(path.sep));
-    if (!fs.existsSync(abs)) { missing.push(rel); continue; }
+    if (!fs.existsSync(abs)) {
+      if (rel === 'pages/pet/usage.json') {
+        const pm = fs.statSync(path.join(ROOT, '.minimax-plugin', 'plugin.json')).mtime;
+        entries.push({ name: rel, data: Buffer.from(NEUTRAL_USAGE, 'utf8'), mtime: pm });
+        continue;
+      }
+      missing.push(rel); continue;
+    }
     const raw = fs.readFileSync(abs);
     const tf = TRANSFORMS[v] && TRANSFORMS[v][rel];
     const data = tf ? Buffer.from(tf(raw.toString('utf8')), 'utf8') : raw;

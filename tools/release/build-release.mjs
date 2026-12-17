@@ -34,21 +34,17 @@ const MARKETPLACE_FILES = [
   '.minimax-plugin/plugin.json',
   'icon.png',
   'README.md',
-  'appearance/appearance.json',
   'assets/mavis-avatar.png',
   'assets/mavis-avatar-happy.png',
   'assets/mavis-avatar-alert.png',
   'assets/dock-preview.png',
-  'pages/pet/index.html',
-  'pages/pet/mavis.png',
-  'pages/pet/usage.json',
   'scripts/query-usage.mjs',
   'skills/mavis-usage-query/SKILL.md',
   'skills/mavis-usage-query-visualizer/SKILL.md',
   'skills/mavis-usage-query-visualizer/genui.json'
 ].concat(SKILL_REFS);
 
-const NOTICE = '> **上架包说明**：本包只含两个 Skill 与桌宠形象。' + BT + 'dock/' + BT + '（Code 窗口内浮动挂件）与 ' + BT + 'tools/code-mod/' + BT + '（给宿主打补丁的扩展点）需要改宿主 app.asar，属本地增强，不随包分发；未安装扩展点时浮动挂件不会出现，两个 Skill 照常可用。' + NL + NL;
+const NOTICE = '> **上架包说明**：本包只含两个 Skill 与大头形象素材。' + BT + 'dock/' + BT + '（Code 窗口内浮动挂件）与 ' + BT + 'tools/code-mod/' + BT + '（给宿主打补丁的扩展点）需要改宿主 app.asar，属本地增强，不随包分发；未安装扩展点时浮动挂件不会出现，两个 Skill 照常可用。桌面桌宠（' + BT + 'appearance' + BT + ' 的 ' + BT + 'pet' + BT + ' 槽位）只有完整包才有：第三方上架不支持 ' + BT + 'appearance' + BT + ' 能力，市场版连声明都不带。' + NL + NL;
 const T1 = '宿主需要先装一次「插件浮动面板」扩展点（见包内 ' + BT + 'tools/code-mod/' + BT + '），之后每次启动 Code 自动挂上。';
 const T2 = '宿主需要先装一次「插件浮动面板」扩展点。**本上架包不含该扩展点与安装脚本**（属本地增强，需自行从源码取用），未安装时这个主形态不会出现，但两个 Skill 照常可用；装好后每次启动 Code 会自动挂上。';
 const NEUTRAL_USAGE = '{\n  \'ok\': false,\n  \'updatedAt\': null,\n  \'tier\': \'\',\n  \'ownKey\': false,\n  \'provider\': \'\',\n  \'route\': \'unknown\',\n  \'plan\': {\n    \'status\': \'unknown\',\n    \'intervalStatus\': 0,\n    \'weeklyStatus\': 0,\n    \'credits\': 0,\n    \'hasFallback\': false,\n    \'usable\': false\n  },\n  \'interval\': { \'label\': \'5 小时窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' },\n  \'weekly\': { \'label\': \'周窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' }\n}\n';
@@ -93,7 +89,7 @@ const TRANSFORMS = {
   marketplace: {
     'README.md': (t) => NOTICE + stripPending(replaceSection(t, A_HEAD, B_HEAD, MARKETPLACE_A)),
     'skills/mavis-usage-query/SKILL.md': (t) => t.split(T1).join(T2),
-    'pages/pet/usage.json': () => NEUTRAL_USAGE
+    '.minimax-plugin/plugin.json': (t) => { const j = JSON.parse(t); delete j.appearance; return JSON.stringify(j, null, 2) + NL; }
   },
   full: { 'pages/pet/usage.json': () => NEUTRAL_USAGE }
 };

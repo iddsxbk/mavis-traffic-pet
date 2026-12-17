@@ -2,6 +2,13 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.19
+
+- **市场包去掉 `appearance` 能力**：Marketplace 校验拒收带 `appearance` 的第三方包
+  （INTAKE_CAPABILITY_UNSUPPORTED），所以上架包不再声明 `appearance`，也不再携带
+  `appearance/appearance.json` 与 `pages/pet/`（桌面桌宠页面与立绘）——
+  桌面桌宠改为**完整包（GitHub 源码版）专有**，README 与 Skill 文档同步写明
+
 ## 1.21.18
 
 - **README 去掉「（本项目作者）」这种别扭的括注**：致谢里直接写「小大老师自己写的」，

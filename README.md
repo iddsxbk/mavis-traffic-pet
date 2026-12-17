@@ -140,6 +140,9 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 ### 方式 B · 从 GitHub 装完整包（要右下角挂件）
 
+> ⚠️ **Code 自更新 / 修复之后补丁会失效**（`app.asar` 被换回官方原版），右下角挂件会跟着消失。
+> 更新完跑一次 `node tools/code-mod/patch-code.mjs status`，看到「当前包带补丁：否」就重跑 `tools\code-mod\apply.cmd`。两个 Skill 不受影响。
+
 前置：**Node.js ≥ 18**（`node --version` 能跑通就行）
 
 ```powershell

@@ -2,6 +2,15 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.22
+
+- **启动脚本改成纯 ASCII**：cmd.exe 解析 UTF-8 中文加 `->` 箭头符号时会乱拆成命令（报 `'xx' is not recognized`），
+  现在 `.cmd` 里全是 ASCII，中文提示交给 Node 打印；并加了自动定位 `patch-code.mjs` 的回退链，
+  单个 `apply.cmd` 丢到任意目录都能跑
+- **记录 Code 更新会抹掉补丁**：Code 自更新或修复会把 `app.asar` 换回官方原版并清掉备份，
+  右下角挂件会跟着消失（两个 Skill 不受影响）；更新后用 `patch-code.mjs status` 查一眼，
+  「当前包带补丁：否」就重跑 `apply.cmd`
+
 ## 1.21.21
 
 - **按 Marketplace AI 代码审查意见修一轮**：上架包被 AI 审查打回（发布失败），19 条意见逐条处理

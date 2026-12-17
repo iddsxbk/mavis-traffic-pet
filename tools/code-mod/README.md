@@ -101,3 +101,17 @@ Windows 直接双击 `apply.cmd` 即可；macOS / Linux 用 `node patch-code.mjs
 - 插件里改 `dock/dock.js` / `dock/dock.css` **不需要重装补丁**，重启 Code 就生效；
 - 排障日志：`~/.minimax/plugins/plugin-dock.log`；
 - 原包备份：`resources/app.asar.bak-<时间戳>`（不会被删除）。
+
+## Code 更新 / 修复之后，补丁会失效
+
+Code 自更新或修复会把 `app.asar` 换回官方原版，顺手把 `app.asar.bak-*` 备份也清掉，
+注入的 require 钩子就没了 —— 右下角挂件会跟着一起消失（两个 Skill 不受影响）。
+
+更新完检查一下：
+
+```
+node patch-code.mjs status
+```
+
+看到「当前包带补丁：否」就重跑一次 `apply.cmd`（先从托盘右键退出 Code，它会自动装好并重启）。
+官方原版包完整时可以直接在它上面重打，不用 restore。

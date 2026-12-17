@@ -143,6 +143,16 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 > ⚠️ **Code 自更新 / 修复之后补丁会失效**（`app.asar` 被换回官方原版），右下角挂件会跟着消失。
 > 更新完跑一次 `node tools/code-mod/patch-code.mjs status`，看到「当前包带补丁：否」就重跑 `tools\code-mod\apply.cmd`。两个 Skill 不受影响。
 
+**懒得 clone？直接下打好的 zip**（仓库 [`dist/`](dist/) 目录里就有）：
+
+| 文件 | 说明 | 下载 |
+| --- | --- | --- |
+| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.23.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.23.zip) |
+| 补丁器启动器 | 只含打补丁那套东西，Code 更新后重打补丁用 | [mavis-traffic-pet-code-mod-launcher.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-code-mod-launcher.zip) |
+
+完整包解压出来就是插件本体（根目录直接是 `.minimax-plugin/plugin.json`），
+把解压出来的目录改名成 `mavis-traffic-pet` 放进 `~/.minimax/plugins/` 就行，再照下面的步骤打补丁。
+
 前置：**Node.js ≥ 18**（`node --version` 能跑通就行）
 
 ```powershell

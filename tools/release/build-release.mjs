@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -37,7 +38,6 @@ const MARKETPLACE_FILES = [
   'assets/mavis-avatar.png',
   'assets/mavis-avatar-happy.png',
   'assets/mavis-avatar-alert.png',
-  'assets/dock-preview.png',
   'scripts/query-usage.mjs',
   'skills/mavis-usage-query/SKILL.md',
   'skills/mavis-usage-query/scripts/query-usage.mjs',
@@ -47,9 +47,10 @@ const MARKETPLACE_FILES = [
   'skills/mavis-usage-query-visualizer/assets/mavis-avatar.png'
 ].concat(SKILL_REFS);
 
-const NOTICE = '> **上架包说明**：本包只含两个 Skill 与大头形象素材。' + BT + 'dock/' + BT + '（Code 窗口内浮动挂件）与 ' + BT + 'tools/code-mod/' + BT + '（给宿主打补丁的扩展点）需要改宿主 app.asar，属本地增强，不随包分发；未安装扩展点时浮动挂件不会出现，两个 Skill 照常可用。桌面桌宠（' + BT + 'appearance' + BT + ' 的 ' + BT + 'pet' + BT + ' 槽位）只有完整包才有：第三方上架不支持 ' + BT + 'appearance' + BT + ' 能力，市场版连声明都不带。**当日累计花销**（靠两次余额差值统计）同样是完整包专有，市场版不承诺这个能力。' + NL + NL;
-const T1 = '宿主需要先装一次「插件浮动面板」扩展点（见包内 ' + BT + 'tools/code-mod/' + BT + '），之后每次启动 Code 自动挂上。';
-const T2 = '宿主需要先装一次「插件浮动面板」扩展点。**本上架包不含该扩展点与安装脚本**（属本地增强，需自行从源码取用），未安装时这个主形态不会出现，但两个 Skill 照常可用；装好后每次启动 Code 会自动挂上。';
+/** 上架包 README：单独一份干净文案 —— 不含任何修改宿主的指引，也不提读取登录态 */
+const MARKET_README_PATH = path.join(HERE, 'README.market.md');
+const MARKET_DESCRIPTION = 'Mavis 用量看板：统计并可视化 MiniMax Code 账号的 token 用量。在对话里问一句「近 7 天用了多少 token」，对话区就会出 Mavis 大头宠物卡（用量摘要 + 每日消耗柱状图 + 模型占比），也能出完整仪表盘。数据来自宿主 app-manage 技能的 usage_get 能力。';
+const MARKET_EXAMPLE_QUERIES = ['近7天用了多少token？', '哪个模型用得多？', '把用量画成图表'];
 const NEUTRAL_USAGE = '{\n  \'ok\': false,\n  \'updatedAt\': null,\n  \'tier\': \'\',\n  \'ownKey\': false,\n  \'provider\': \'\',\n  \'route\': \'unknown\',\n  \'plan\': {\n    \'status\': \'unknown\',\n    \'intervalStatus\': 0,\n    \'weeklyStatus\': 0,\n    \'credits\': 0,\n    \'hasFallback\': false,\n    \'usable\': false\n  },\n  \'interval\': { \'label\': \'5 小时窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' },\n  \'weekly\': { \'label\': \'周窗口\', \'used\': 0, \'total\': 100, \'remaining\': 100, \'resetInMs\': 0, \'resetIn\': \'-\' }\n}\n';
 /** 市场版 README 里要抹掉的「还没上架」提示块（标记包裹）；上架后从 README 删掉标记即可。 */
 const PENDING_OPEN = '<!--MP-PENDING-->';
@@ -74,39 +75,17 @@ function replaceSection(t, head, tail, replacement) {
   return t.slice(0, i) + replacement + t.slice(j);
 }
 
-const A_HEAD = '### 方式 A · 从插件市场装（只要查额度和看图表）';
-const B_HEAD = '### 方式 B · 从 GitHub 装完整包（要右下角挂件）';
-const MARKETPLACE_A = [
-  '### ✅ 你已经从市场装好了',
-  '',
-  '两个 Skill 和对话区宠物卡现在就能用，直接在对话里问：**「我还剩多少额度？」**',
-  '',
-  '- ✅ 两个 Skill 开箱可用，以后自动更新',
-  '- ✅ 对话区宠物卡（带大头形象）开箱可用',
-  '- ⚠️ **右下角浮动挂件不会出现** —— 它需要给宿主打一次补丁，市场装不了（市场包不含改宿主的东西）。那个挂件长什么样，上面有一张实拍图',
-  '',
-  ''
-].join(NL);
-
-/** 市场版不承诺「当日累计花销」：那是窗口内浮动挂件（完整包）用两次余额差值算的，市场包没有挂件 */
-const SPEND_BALANCE_NOTE = [
-  '开放平台**没有「今日已用 ¥」这种接口**（`charge_record/query` 只能按 `charge_id` 单查），',
-  '所以「近期消耗」是用**两次余额差值**自己算的：挂件把上一次余额存进 localStorage，下次拉到的余额更低就说明这期间花了多少。'
-].join(NL) + NL;
-const SPEND_ALERT_BULLET = '- **当日累计花销每跨过 ¥5 的整数倍**会自动弹一次价格气泡报信（开放平台没有「今日已用 ¥」接口，靠两次余额差值算）；' + NL;
-/** 窗口内浮动挂件需要宿主扩展点补丁，市场包没有这个形态，标题直接写清楚 */
-const DOCK_HEAD = '## 窗口内浮动挂件（主形态）';
-const DOCK_HEAD_MP = '## 窗口内浮动挂件（完整包形态，市场版没有）';
 const TRANSFORMS = {
   marketplace: {
-    'README.md': (t) => NOTICE + stripPending(replaceSection(t, A_HEAD, B_HEAD, MARKETPLACE_A)),
-    'skills/mavis-usage-query/SKILL.md': (t) => t.split(T1).join(T2).split(SPEND_BALANCE_NOTE).join('').split(SPEND_ALERT_BULLET).join('').split(DOCK_HEAD).join(DOCK_HEAD_MP),
+    // 上架包用一份单独写的干净 README：不含任何修改宿主应用的指引，也不提读取登录态
+    'README.md': () => fs.readFileSync(MARKET_README_PATH, 'utf8'),
     '.minimax-plugin/plugin.json': (t) => {
       const j = JSON.parse(t);
       delete j.appearance;
-      // 市场版不承诺「当日累计花销」（那是完整包挂件的能力）
-      j.description = j.description.replace('，并算出当日累计花销', '').replace('。桌宠形象会随状态切换表情（正常 / 开心 / 告急）', '');
-      j.exampleQueries = j.exampleQueries.filter((q) => q.indexOf('花了多少钱') < 0);
+      // 市场版只有两个 Skill：自用版的额度直查技能不带，声明也跟着去掉
+      j.skills = j.skills.filter((s) => s.indexOf('mavis-usage-query-self') < 0);
+      j.description = MARKET_DESCRIPTION;
+      j.exampleQueries = MARKET_EXAMPLE_QUERIES.slice();
       return JSON.stringify(j, null, 2) + NL;
     }
   },
@@ -253,19 +232,12 @@ const mj = JSON.parse(fs.readFileSync(path.join(ROOT, '.minimax-plugin', 'plugin
 const version = mj.version;
 let failed = false;
 
-// Skill 目录里的脚本副本必须与源实现一致，否则包内技能会指向旧脚本
+// Skill 目录里的脚本 / 素材副本必须与源实现一致，否则包内技能会指向旧脚本
 {
-  const src = fs.readFileSync(path.join(ROOT, 'scripts', 'query-usage.mjs'));
-  const copies = [
-    'skills/mavis-usage-query/scripts/query-usage.mjs',
-    'skills/mavis-usage-query-visualizer/scripts/query-usage.mjs'
-  ];
-  const drift = copies.filter((rel) => {
-    const p = path.join(ROOT, rel.split('/').join(path.sep));
-    return !fs.existsSync(p) || !fs.readFileSync(p).equals(src);
-  });
-  if (drift.length) {
-    console.error('[sync] Skill 目录脚本副本与源不一致：' + drift.join(', ') + ' —— 先跑 node tools/sync-skill-scripts.mjs');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'sync-skill-scripts.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+  if (r.status !== 0) {
+    console.error('[sync] Skill 目录副本校验未通过：');
+    console.error((r.stdout || '') + (r.stderr || ''));
     process.exit(1);
   }
 }

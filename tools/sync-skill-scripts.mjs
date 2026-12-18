@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * 把 scripts/query-usage.mjs 与 assets/mavis-avatar.png 同步进 Skill 目录，
- * 让两个 Skill 在「插件内」和「独立安装 / 从 Git 导入」两种形态下都自包含。
+ * 把脚本与素材同步进 Skill 目录，让每个 Skill 在「插件内」「独立安装 / 从 Git 导入」两种形态下都自包含。
  *
  * 用法：
  *   node tools/sync-skill-scripts.mjs          同步（覆盖目标文件）
@@ -15,8 +14,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CHECK = process.argv.includes('--check')
 
 const COPIES = [
+  // 上架版归并器（纯计算：只吃宿主 usage_get 的返回值）
   { from: 'scripts/query-usage.mjs', to: 'skills/mavis-usage-query/scripts/query-usage.mjs' },
   { from: 'scripts/query-usage.mjs', to: 'skills/mavis-usage-query-visualizer/scripts/query-usage.mjs' },
+  // 自用版额度脚本（仅完整包；上架包不含这个技能目录）
+  { from: 'scripts/query-usage-quota.mjs', to: 'skills/mavis-usage-query-self/scripts/query-usage-quota.mjs' },
   { from: 'assets/mavis-avatar.png', to: 'skills/mavis-usage-query-visualizer/assets/mavis-avatar.png' }
 ]
 

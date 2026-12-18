@@ -1,14 +1,14 @@
 # Mavis 内部桌宠组件（Code 内）
 
 "内部宠物"= 渲染在 **MiniMax Code 对话区里** 的 `<mavis-widget>` 组件，不在桌面上开窗口。
-桌面挂件是另一套（`appearance` 的 `pet` 槽位），两者互不影响。
+桌面挂件是另一套实现，与本技能互不影响。
 
 ## 何时出宠物卡（默认形态）
 
 - 用户问额度 / 桌宠 / 还剩多少 / 看看用量 —— **默认出这张宠物卡**；
 - 用户要"图表""看板""明细""模型构成" —— 出完整仪表盘（见 `examples.md`）。
 
-宠物卡 = 大头 + 气泡（周额度 / 5h 额度 / 数据时间）+ 近 7 天柱状图 + 2 个按钮。
+宠物卡 = 大头 + 气泡（用量摘要 / 数据时间）+ 近 7 天柱状图 + 2 个按钮。
 结构与下面模板完全一致；换真实数值时**必须同步改三处**：`<mavis-data>` 的数据、`<mavis-meta>` 的 summary、`<mavis-fallback>` 的兜底文本 —— 三者都来自同一份当前快照，日期、额度、总量、模型占比不能互相打架。
 
 ## 头像素材
@@ -20,7 +20,7 @@
 - 把该文件的整行内容原样替换模板里的 `__MAVIS_AVATAR_DATA_URI__` 占位符。
 - 宿主 widget 消毒器只拦非图片的 data URI，`data:image/png;base64,` 允许通过。
 - base64 整行复制进 `src`（约 7.4 KB 字符）。**逐字复制，不要截断、不要改写**；万一抄坏了，头像会自动退化成 CSS 兜底，不影响卡片其余部分。
-- 素材是**透明底**的粉毛 chibi（原始 1024×1024 在 `pages/pet/mavis.png`，**仅完整包有**），缩到 128×128 后用调色板量化（无抖动，RMSE ≈ 14），缩放不糊。
+- 素材是**透明底**的粉毛 chibi，缩到 128×128 后用调色板量化（无抖动，RMSE ≈ 14），缩放不糊。
 - 禁止改用远程图片、`file://` 路径或 base64 之外的外链。
 
 ## 点击反馈（必做）
@@ -32,17 +32,13 @@
    - 松开 `pointerup` → 主音「啵」（760→1480Hz 上滑 + 三角波 1520→1180Hz，140ms），
      **排在按下音播完之后**再响，听感是「点下去再弹起来」
 2. **台词气泡按点击循环**（猫姬的三段式）：弹一句 → 再点换一句 → 轮完一圈收起。
-   台词按周额度水位分档（≥90 告急 / ≥70 收敛 / 其余宽松）。
+   台词按用量水位分档（≥90 告急 / ≥70 收敛 / 其余宽松）。
 3. **自动收起 + 悬停暂停**：8 秒后自动收起；鼠标停在气泡上时**倒计时暂停**，移开继续。
 4. **挤压动画**：`pointerdown` 压扁（scale .9），`pointerup` 回弹（420ms boop 关键帧）。
 
 声音用 Web Audio 现场合成，不加载任何音频文件——沙箱里不能外链。
 点击本身就是用户手势，所以第一次点就能出声（不用额外授权）。
 `prefers-reduced-motion: reduce` 时关掉动画，但**保留气泡与声音**。
-
-> 桌面挂件那条路（`pages/pet/`）**可以**直接放 wav/mp3：宿主用 `mcode-appearance://`
-> 把整个页面目录喂给它，`connect-src 'self'` 允许同源取音频。
-> 想让桌面版用真音效，把 wav 丢进 `pages/pet/sounds/` 即可。
 
 ## 硬约束
 
@@ -59,11 +55,11 @@
 
 | 字段 | 来源 |
 | --- | --- |
-| `interval.used / total / remaining / resetIn` | `scripts/query-usage.mjs` 的 5 小时窗口 |
-| `weekly.used / total / remaining / resetIn` | 同上，周窗口 |
 | `updatedAt` | 快照时间戳 |
 | `greeting` | 插件设置 `greeting` 的默认值 |
-| `daily[].date / totalToken` | 宿主 `usage_get` 的 `usage.date_model_usage` 最后 7 条 |
+| `daily[].date / totalToken` | 业务技能归并结果（宿主 `usage_get` 的 `usage.date_model_usage` 最后 7 条） |
+| `daily[].cacheHitPercent` | 同上；**可为空**（未知），显示 —，不要写 0 |
+| `interval.*` / `weekly.*` | **可选**：额度窗口只有自用包会提供；没有就隐藏这两条 meter |
 
 口径细则见 `references/data-schema.json`。
 
@@ -81,7 +77,7 @@
   capabilities="resize,sendPrompt"
   theme="app"
   token-set="mavis.semantic.v1">
-  <mavis-meta type="json">{"summary":"周额度已用 100%，5 小时窗口已用 11%。","dataSource":"MiniMax Code 订阅额度接口 token_plan/remains_percent 与宿主 usage_get 用量视图","chartType":"bar","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken"]},"interactions":[{"id":"pet-detail","label":"看近 7 天明细","capability":"sendPrompt"},{"id":"pet-refresh","label":"刷新额度数据","capability":"sendPrompt"}]}</mavis-meta>
+  <mavis-meta type="json">{"summary":"周额度已用 100%，5 小时窗口已用 11%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"bar","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken"]},"interactions":[{"id":"pet-detail","label":"看近 7 天明细","capability":"sendPrompt"},{"id":"pet-refresh","label":"刷新额度数据","capability":"sendPrompt"}]}</mavis-meta>
   <mavis-style>
     body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:14px; }
     .pet-row { display:flex; gap:14px; align-items:flex-start; position:relative; }
@@ -127,11 +123,11 @@
       <div class="say" id="pet-say" role="status" aria-live="polite"></div>
       <div class="bubble">
         <div class="greet" id="pet-greet">今天也要省着点用哦～</div>
-        <div class="meter">
+        <div class="meter" id="pet-weekly-meter">
           <div class="meter-head"><span>周额度</span><b><span id="pet-weekly-used">—</span>% 已用</b></div>
           <div class="track"><div class="fill" id="pet-weekly-fill"></div></div>
         </div>
-        <div class="meter">
+        <div class="meter" id="pet-interval-meter">
           <div class="meter-head"><span>5 小时窗口</span><b><span id="pet-interval-used">—</span>%</b></div>
           <div class="track"><div class="fill" id="pet-interval-fill"></div></div>
         </div>
@@ -145,7 +141,7 @@
     </div>
     <div class="note" id="pet-note"></div>
   </mavis-html>
-  <mavis-data name="main" type="json">{"updatedAt":"2026-12-16 17:03","tier":"M Plan","greeting":"今天也要省着点用哦～","interval":{"label":"5 小时窗口","used":11,"total":100,"remaining":89,"resetIn":"2 小时 48 分"},"weekly":{"label":"周窗口","used":100,"total":100,"remaining":0,"resetIn":"5 天 8 小时"},"daily":[{"date":"2026-12-10","totalToken":0},{"date":"2026-12-11","totalToken":0},{"date":"2026-12-12","totalToken":0},{"date":"2026-12-13","totalToken":0},{"date":"2026-12-14","totalToken":0},{"date":"2026-12-15","totalToken":16869180},{"date":"2026-12-16","totalToken":1866066}]}</mavis-data>
+  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","greeting":"今天也要省着点用哦～","daily":[{"date":"2026-12-12","totalToken":0},{"date":"2026-12-13","totalToken":0},{"date":"2026-12-14","totalToken":0},{"date":"2026-12-15","totalToken":16869180},{"date":"2026-12-16","totalToken":1866066},{"date":"2026-12-17","totalToken":140456878},{"date":"2026-12-18","totalToken":47228587}],"totals":{"totalToken":206420711,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878}}</mavis-data>
   <mavis-script>
 (function () {
   var d = window.__mavisData["main"];
@@ -311,6 +307,9 @@
       fill.className = "fill " + level(pct == null ? 0 : pct);
     }
   };
+  /* 额度窗口是可选字段：没有数据就把整条 meter 藏起来，别显示 0% */
+  if (!d.weekly) { var wm = el("pet-weekly-meter"); if (wm) wm.style.display = "none"; }
+  if (!d.interval) { var im = el("pet-interval-meter"); if (im) im.style.display = "none"; }
   setMeter("pet-weekly", d.weekly && d.weekly.used, d.weekly && d.weekly.resetIn);
   setMeter("pet-interval", d.interval && d.interval.used, d.interval && d.interval.resetIn);
   if (el("pet-greet") && d.greeting) el("pet-greet").textContent = d.greeting;
@@ -398,12 +397,12 @@
 
   if (el("pet-detail")) {
     el("pet-detail").addEventListener("click", function () {
-      sendPrompt("把 Mavis 流量桌宠的近 7 天明细展开：每日消耗、模型构成、缓存命中率和周额度用量。", "pet-detail", { daily: rows, weekly: d.weekly, interval: d.interval }, "展开近 7 天用量明细");
+      sendPrompt("把 Mavis 流量桌宠的近 7 天明细展开：每日消耗、模型构成和缓存命中率。", "pet-detail", { daily: rows, totals: d.totals }, "展开近 7 天用量明细");
     });
   }
   if (el("pet-refresh")) {
     el("pet-refresh").addEventListener("click", function () {
-      sendPrompt("刷新 Mavis 流量桌宠的额度数据，重新查一次 5 小时窗口和周窗口。", "pet-refresh", { window: "both" }, "刷新桌宠额度数据");
+      sendPrompt("刷新 Mavis 流量桌宠的用量数据，重新统计一次近 7 天的 token 消耗。", "pet-refresh", { window: "usage" }, "刷新桌宠用量数据");
     });
   }
 
@@ -424,7 +423,7 @@
 })();
   </mavis-script>
   <mavis-fallback>
-周额度已用 100%（5 天 8 小时后重置），5 小时窗口已用 11%（2 小时 48 分后重置）。近 7 天共消耗 18,735,246 token：12-15 占 16,869,180（90.0%），12-16 为 1,866,066，其余 5 天为 0。模型构成：MiniMax-M3.1-Flash 占 99.9997%，MiniMax-H3-768P 占 0.0003%。注意：图片走 general 池、同样受 5 小时与周两档约束；视频是独立配额（接口未返回，状态未知），不能由周窗口推断。
+近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token：12-17 占 140,456,878（68.0%），12-18 为 47,228,587（22.9%），12-15 为 16,869,180，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%。
   </mavis-fallback>
 </mavis-widget>
 ```

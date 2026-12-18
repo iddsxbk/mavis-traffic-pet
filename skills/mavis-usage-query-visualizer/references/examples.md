@@ -1,14 +1,15 @@
 # 示例
 
 下面是一份完整的 `<mavis-widget>` 实现，数据取自本机账号的真实用量：
-额度窗口来自 `scripts/query-usage.mjs`，每日用量来自 `usage_get` 的 `date_model_usage` 末尾 7 条。
+每日用量来自宿主 `usage_get` 的 `date_model_usage` 末尾 7 条，经业务技能归并脚本整理。
 
 注意示例与实现的一致性：
 
 - 7 个数据点（≥6）→ 每日消耗用 Chart.js 柱状图；
-- 模型占比只有 2 条（≤5）→ 用 CSS bench 条，不起第二个 Chart.js 图；
+- 模型占比只有 3 条（≤5）→ 用 CSS bench 条，不起第二个 Chart.js 图；
 - 全部取色走 `--mw-*` 令牌与 `window.mavisTheme.tokens`，无硬编码 hex；
-- 4 个 `sendPrompt` 交互点，能力声明为 `sendPrompt`，文案与 `userIntent` 均为中文。
+- 缓存命中率**可为空**（当天没有输入 token 时是 null），tooltip 与 KPI 卡都判空显示「—」；
+- 3 个 `sendPrompt` 交互点，能力声明为 `sendPrompt`，文案与 `userIntent` 均为中文。
 
 ```html
 <mavis-widget
@@ -22,7 +23,7 @@
   capabilities="resize,sendPrompt"
   theme="app"
   token-set="mavis.semantic.v1">
-  <mavis-meta type="json">{"summary":"近 7 天消耗 1873.5 万 token，90% 集中在 12-15 一天；周额度已用满 100%。","dataSource":"MiniMax Code 账号 Token Plan 用量视图与额度接口 token_plan/remains_percent","chartType":"dashboard","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken","inputToken","cacheReadToken","outputToken"]},"interactions":[{"id":"drill-peak","label":"分析峰值日","capability":"sendPrompt"},{"id":"drill-models","label":"拆解模型构成","capability":"sendPrompt"},{"id":"drill-weekly","label":"周额度用满怎么办","capability":"sendPrompt"},{"id":"drill-summary","label":"总结近 7 天用量","capability":"sendPrompt"}]}</mavis-meta>
+  <mavis-meta type="json">{"summary":"近 7 天消耗 6596.4 万 token，71% 集中在 12-18 一天；整体缓存命中率 95.58%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"dashboard","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken","inputToken","cacheReadToken","outputToken"]},"interactions":[{"id":"drill-peak","label":"分析峰值日","capability":"sendPrompt"},{"id":"drill-models","label":"拆解模型构成","capability":"sendPrompt"},{"id":"drill-cache","label":"缓存命中率","capability":"sendPrompt"},{"id":"drill-summary","label":"总结近 7 天用量","capability":"sendPrompt"}]}</mavis-meta>
   <mavis-style>
 body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:14px; }
 .wrap { display:flex; flex-direction:column; gap:12px; }
@@ -64,29 +65,29 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
 <div class="wrap">
   <div class="head">
     <div class="head-title">MiniMax Code 流量用量</div>
-    <div class="head-meta">M Plan · 数据截至 2026-12-16 16:00 · 近 7 天 12-10 ~ 12-16</div>
+    <div class="head-meta">数据截至 2026-12-18 20:00 · 近 7 天 12-12 ~ 12-18</div>
   </div>
   <div class="kpi-row">
-    <div class="kpi clickable" data-action="drill-weekly">
-      <div class="kpi-label">周窗口已用</div>
-      <div class="kpi-value danger">100%</div>
-      <div class="kpi-sub">剩余 0% · 5 天 9 小时后重置</div>
-      <div class="kpi-hint">点击看看怎么应对</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">5 小时窗口已用</div>
-      <div class="kpi-value ok">11%</div>
-      <div class="kpi-sub">剩余 89% · 3 小时 50 分后重置</div>
-    </div>
     <div class="kpi">
       <div class="kpi-label">近 7 天 token 总量</div>
-      <div class="kpi-value">1873.5万</div>
-      <div class="kpi-sub">日均 267.6 万 · 活跃 2 天</div>
+      <div class="kpi-value">20642.1万</div>
+      <div class="kpi-sub">日均 2948.9 万 · 有消耗 4 天</div>
+    </div>
+    <div class="kpi clickable" data-action="drill-cache">
+      <div class="kpi-label">缓存命中率</div>
+      <div class="kpi-value ok">95.58%</div>
+      <div class="kpi-sub">命中 19662.1 万 token</div>
+      <div class="kpi-hint">点击看看怎么提升</div>
     </div>
     <div class="kpi">
-      <div class="kpi-label">缓存命中率</div>
-      <div class="kpi-value ok">96.28%</div>
-      <div class="kpi-sub">命中 1783.0 万 token</div>
+      <div class="kpi-label">峰值日</div>
+      <div class="kpi-value">12-17</div>
+      <div class="kpi-sub">14045.7 万 token</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">输出 token</div>
+      <div class="kpi-value">70.9万</div>
+      <div class="kpi-sub">输入 20571.2 万（含缓存读取）</div>
     </div>
   </div>
   <div class="card">
@@ -104,34 +105,39 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
       </div>
       <div class="bench clickable" data-action="drill-models">
         <span class="bench-label">MiniMax-M3.1-Flash</span>
-        <div class="bench-track"><div class="bench-fill" style="width: 99.9997%;"></div></div>
-        <span class="bench-val">99.9997%</span>
+        <div class="bench-track"><div class="bench-fill" style="width: 99.99%;"></div></div>
+        <span class="bench-val">99.99%</span>
+      </div>
+      <div class="bench clickable" data-action="drill-models">
+        <span class="bench-label">MiniMax-M4</span>
+        <div class="bench-track"><div class="bench-fill" style="width: 0.01%;"></div></div>
+        <span class="bench-val">0.01%</span>
       </div>
       <div class="bench clickable" data-action="drill-models">
         <span class="bench-label">MiniMax-H3-768P</span>
-        <div class="bench-track"><div class="bench-fill" style="width: 0.0003%;"></div></div>
-        <span class="bench-val">0.0003%</span>
+        <div class="bench-track"><div class="bench-fill" style="width: 0.00003%;"></div></div>
+        <span class="bench-val">0.00003%</span>
       </div>
-      <div class="note">H3-768P 近 7 天合计 56 token，占比过小，条形按最小可见宽度绘制。</div>
+      <div class="note">占比过小的模型条形按最小可见宽度绘制，数值按真实占比写。</div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-title">观察</div></div>
       <ul class="insight">
         <li class="clickable" data-action="drill-peak">
+          <span class="i-date">12-17</span>
+          <span class="i-text">单日 14045.7 万 token，占近 7 天总量 68.0%</span>
+        </li>
+        <li>
+          <span class="i-date">12-18</span>
+          <span class="i-text">单日 4722.9 万 token，缓存命中率 95.29%</span>
+        </li>
+        <li>
           <span class="i-date">12-15</span>
-          <span class="i-text">单日 1686.9 万 token，占近 7 天总量 90.0%，当天有 56 次视频生成记录</span>
+          <span class="i-text">单日 1686.9 万 token，缓存命中率 96.20%</span>
         </li>
         <li>
-          <span class="i-date">12-16</span>
-          <span class="i-text">单日 186.6 万 token，缓存命中率 97.04%</span>
-        </li>
-        <li>
-          <span class="i-date">12-10 起</span>
-          <span class="i-text">连续 5 天无消耗，7 天里有消耗的仅 2 天</span>
-        </li>
-        <li>
-          <span class="i-date">周额度</span>
-          <span class="i-text">已用满 100%，图片走 general 池同样受两档约束，视频配额未知</span>
+          <span class="i-date">12-12 起</span>
+          <span class="i-text">7 天里有消耗的仅 4 天，其余 3 天为 0</span>
         </li>
       </ul>
     </div>
@@ -139,21 +145,21 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
   <div class="action-bar">
     <button class="action-btn" data-action="drill-summary">总结近 7 天用量</button>
     <button class="action-btn" data-action="drill-models">按模型拆解</button>
-    <button class="action-btn" data-action="drill-weekly">周额度用满怎么办</button>
+    <button class="action-btn" data-action="drill-cache">缓存命中率怎么提升</button>
   </div>
 </div>
   </mavis-html>
-  <mavis-data name="main" type="json">{"updatedAt":"2026-12-16 16:00","tier":"M Plan","interval":{"label":"5 小时窗口","used":11,"total":100,"remaining":89,"resetIn":"3 小时 50 分"},"weekly":{"label":"周窗口","used":100,"total":100,"remaining":0,"resetIn":"5 天 9 小时"},"daily":[{"date":"2026-12-10","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":0,"models":[]},{"date":"2026-12-11","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":0,"models":[]},{"date":"2026-12-12","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":0,"models":[]},{"date":"2026-12-13","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":0,"models":[]},{"date":"2026-12-14","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":0,"models":[]},{"date":"2026-12-15","totalToken":16869180,"inputToken":16673429,"cacheReadToken":16040399,"outputToken":195751,"cacheHitPercent":96.2,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":16869124,"inputToken":16673401,"cacheReadToken":16040399,"outputToken":195723},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}]},{"date":"2026-12-16","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015,"cacheHitPercent":97.04,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015}]}],"models":[{"model":"MiniMax-M3.1-Flash","totalToken":18735190,"inputToken":18517452,"cacheReadToken":17829903,"outputToken":217738},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}],"totals":{"totalToken":18735246,"cacheHitPercent":96.28,"activeDays":2,"peakDate":"2026-12-15","peakToken":16869180,"videoCountOnPeakDay":56}}</mavis-data>
+  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"range":{"from":"2026-12-12","to":"2026-12-18"},"daily":[{"date":"2026-12-12","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-13","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-14","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-15","totalToken":16869180,"inputToken":16673429,"cacheReadToken":16040399,"outputToken":195751,"cacheHitPercent":96.2,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":16869124,"inputToken":16673401,"cacheReadToken":16040399,"outputToken":195723},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}]},{"date":"2026-12-16","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015,"cacheHitPercent":97.04,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015}]},{"date":"2026-12-17","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569,"cacheHitPercent":95.58,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569}]},{"date":"2026-12-18","totalToken":47228587,"inputToken":46997797,"cacheReadToken":44784966,"outputToken":230790,"cacheHitPercent":95.29,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":47203978,"inputToken":46973410,"cacheReadToken":44761926,"outputToken":230568},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222}]}],"models":[{"model":"MiniMax-M3.1-Flash","totalToken":206396046,"inputToken":205687171,"cacheReadToken":196587569,"outputToken":708875},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196620609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878}}</mavis-data>
   <mavis-script>
 (function () {
   var d = window.__mavisData["main"];
   var t = window.mavisTheme.tokens;
   var nf = new Intl.NumberFormat("zh-CN");
-  var wan = function (n) { return (n / 10000).toFixed(1); };
-  var rows = d.daily;
-  var values = rows.map(function (r) { return r.totalToken; });
+  var rows = d.daily || [];
+  var values = rows.map(function (r) { return r.totalToken || 0; });
   var total = values.reduce(function (a, b) { return a + b; }, 0);
-  var peak = Math.max.apply(null, values);
+  var peak = values.length ? Math.max.apply(null, values) : 0;
+  var pctText = function (v) { return (v == null || isNaN(v)) ? "—" : Number(v).toFixed(2) + "%"; };
   var colors = function (tk) { return values.map(function (v) { return v === peak && v > 0 ? tk.accent : tk.accent + "4D"; }); };
   var borders = function (tk) { return values.map(function (v) { return v === peak && v > 0 ? tk.accent : tk.accent + "80"; }); };
   var chart = new Chart(document.getElementById("daily-chart"), {
@@ -193,9 +199,9 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
             label: function (item) {
               var r = rows[item.dataIndex];
               return [
-                "消耗 " + nf.format(r.totalToken) + " token",
-                "输入 " + nf.format(r.inputToken) + " · 输出 " + nf.format(r.outputToken),
-                "缓存命中 " + r.cacheHitPercent.toFixed(2) + "%"
+                "消耗 " + nf.format(r.totalToken || 0) + " token",
+                "输入 " + nf.format(r.inputToken || 0) + " · 输出 " + nf.format(r.outputToken || 0),
+                "缓存命中 " + pctText(r.cacheHitPercent)
               ];
             }
           }
@@ -223,7 +229,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
   function askPeak(row) {
     if (!row) return;
     var share = total ? (row.totalToken / total * 100).toFixed(1) : "0.0";
-    send(row.date + " 这天消耗了 " + nf.format(row.totalToken) + " token，占近 7 天总量的 " + share + "%，主要是什么任务带来的？", "drill-peak", { date: row.date, totalToken: row.totalToken, inputToken: row.inputToken, cacheReadToken: row.cacheReadToken, outputToken: row.outputToken, cacheHitPercent: row.cacheHitPercent, models: row.models }, "分析峰值日的用量来源");
+    send(row.date + " 这天消耗了 " + nf.format(row.totalToken || 0) + " token，占近 7 天总量的 " + share + "%，主要是什么任务带来的？", "drill-peak", { date: row.date, totalToken: row.totalToken, inputToken: row.inputToken, cacheReadToken: row.cacheReadToken, outputToken: row.outputToken, cacheHitPercent: row.cacheHitPercent, models: row.models }, "分析峰值日的用量来源");
   }
   document.querySelectorAll("[data-action=\"drill-peak\"]").forEach(function (el) {
     el.addEventListener("click", function () {
@@ -236,14 +242,14 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
       send("近 7 天的 token 用量主要由哪些模型构成？分别消耗了多少？", "drill-models", { models: d.models, totalToken: total, cacheHitPercent: d.totals.cacheHitPercent }, "按模型拆解近 7 天用量构成");
     });
   });
-  document.querySelectorAll("[data-action=\"drill-weekly\"]").forEach(function (el) {
+  document.querySelectorAll("[data-action=\"drill-cache\"]").forEach(function (el) {
     el.addEventListener("click", function () {
-      send("周窗口额度已经用满 " + d.weekly.used + "%，" + d.weekly.resetIn + "后才重置，我现在还能做什么，接下来怎么安排用量？", "drill-weekly", { window: "weekly", used: d.weekly.used, total: d.weekly.total, remaining: d.weekly.remaining, resetIn: d.weekly.resetIn }, "了解周额度用满后的应对方案");
+      send("近 7 天缓存命中率是 " + pctText(d.totals.cacheHitPercent) + "，怎么才能把缓存命中提上去？", "drill-cache", { cacheHitPercent: d.totals.cacheHitPercent, cacheReadToken: d.totals.cacheReadToken, inputToken: d.totals.inputToken }, "了解缓存命中率偏低的原因与提升办法");
     });
   });
   document.querySelectorAll("[data-action=\"drill-summary\"]").forEach(function (el) {
     el.addEventListener("click", function () {
-      send("总结一下我近 7 天的 token 用量情况，包括高峰日、缓存命中和额度消耗。", "drill-summary", { totals: d.totals, daily: rows, weekly: d.weekly, interval: d.interval }, "总结近 7 天用量情况");
+      send("总结一下我近 7 天的 token 用量情况，包括高峰日、缓存命中和模型构成。", "drill-summary", { totals: d.totals, daily: rows }, "总结近 7 天用量情况");
     });
   });
   window.addEventListener("mavis:theme-change", function () {
@@ -262,14 +268,14 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
 }());
   </mavis-script>
   <mavis-fallback>
-近 7 天（12-10 ~ 12-16）共消耗 18,735,246 token，其中 12-15 一天占 16,869,180 token（90.0%），12-16 为 1,866,066 token，其余 5 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.9997%、MiniMax-H3-768P 占 0.0003%（合计 56 token），整体缓存命中率 96.28%。额度方面：5 小时窗口已用 11%（3 小时 50 分后重置），周窗口已用满 100%（5 天 9 小时后重置）。图片走 general 池、同样受这两档约束；视频是独立配额，接口未返回、状态未知，不能由周窗口推断。
+近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token，其中 12-17 一天占 140,456,878 token（68.0%），12-18 为 47,228,587 token（22.9%），12-15 为 16,869,180 token，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%（命中 196,620,609 / 输入 205,711,586）。
 
 关键数据点：
-- 12-15：16,869,180 token（占 90.0%），当天 56 次视频生成
-- 12-16：1,866,066 token，缓存命中 97.04%
-- 5 小时窗口：已用 11%，剩余 89%，3 小时 50 分后重置
-- 周窗口：已用 100%，剩余 0%，5 天 9 小时后重置
-- 近 7 天缓存命中：17,829,903 token（96.28%）
+- 12-17：140,456,878 token（占 68.0%），缓存命中 95.58%
+- 12-18：47,228,587 token（占 22.9%），缓存命中 95.29%
+- 12-15：16,869,180 token，缓存命中 96.20%
+- 近 7 天输出 token：709,125
+- 7 天里有消耗的仅 4 天
   </mavis-fallback>
 </mavis-widget>
 ```

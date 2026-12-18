@@ -14,7 +14,7 @@
   "height": 300,
   "position": "bottom-right",
   "data": {
-    "command": ["node", "scripts/query-usage.mjs", "--json", "--no-write"],
+    "command": ["node", "scripts/query-usage-quota.mjs", "--json", "--no-write"],
     "intervalMs": 60000,
     "timeoutMs": 25000
   }

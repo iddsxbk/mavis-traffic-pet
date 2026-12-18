@@ -7,8 +7,13 @@
 点一下大头就弹额度气泡：M 订阅健不健康、5 小时窗口剩多少、周额度用了多少、积分还剩几点，
 当日花销超过 ¥5 还会主动报信（**当日花销与右下角挂件都只有完整包有**）。也能在聊天里把近 7 天 token 用量画成仪表盘。
 
+> **两个包的能力不一样，别混**：
+> - **上架包**（插件市场）：两个 Skill，用量数据走宿主 `usage_get` 能力，出宠物卡与仪表盘；
+>   不读宿主登录态、不改宿主应用、不往插件目录写任何文件。
+> - **完整包**（本仓库）：在用量统计之外，额外带右下角浮动挂件、桌面桌宠，以及查 M Plan 额度窗口的自用技能。
+
 <!--MP-PENDING-->
-> **📌 插件市场版本已提交上架（submission_id：PLUGIN-202612170406），正在等平台人工审核，暂时还搜不到。**
+> **📌 插件市场版本已提交上架，正在等平台人工审核，暂时还搜不到。**
 >
 > 如果你是从 GitHub 找过来的：**先别去市场里搜**，搜不到。现在直接看下面的[安装](#-安装)，
 > 从 GitHub 装完整包，三条命令就能把右下角那只大头挂上。
@@ -45,6 +50,9 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
   开启方式见[桌面桌宠怎么开](#桌面桌宠怎么开)
 
 ### 额度与花销
+
+> **上架包只提供「用量统计」**（近 N 天 token 消耗、模型构成、缓存命中率）：
+> 额度窗口要读本机登录态，上架包不做这件事 —— 额度百分比以宿主 App 的「用量」面板为准。
 
 - 📊 **M 订阅状态**：5 小时窗口 + 周窗口两条额度条，带已用百分比与重置倒计时。
   服务端只返回一个 `general` 池子，**这两条是同一个池子的两个维度，不是两笔独立额度**
@@ -123,7 +131,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 > 给宿主打补丁的扩展点（`tools/code-mod/`）和桌面桌宠（`appearance/` + `pages/pet/`）——
 > 这些第三方上架不支持，所以**不打进市场包**。要全都要，就装下面的完整包。
 
-### 方式 A · 从插件市场装（只要查额度和看图表）
+### 方式 A · 从插件市场装（只要看用量统计和图表）
 
 <!--MP-PENDING-->
 > ℹ️ **这一路暂时还走不通**：插件市场版本已提交（submission_id：PLUGIN-202612170405），还在等平台审批，市场里暂时搜不到本插件。
@@ -135,6 +143,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 - ✅ 零手动步骤、以后自动更新
 - ✅ 两个 Skill + 对话区宠物卡（带大头形象）开箱可用
+- ✅ 用量统计直接走宿主 `usage_get` 能力，不读登录态
 - ⚠️ **右下角浮动挂件不会出现** —— 它需要下面的补丁，市场装不了（市场包不含改宿主的东西）。那个挂件长什么样，上面有一张实拍图
 - ⚠️ **桌面桌宠也不在市场版里** —— 第三方上架不支持 `appearance` 能力（Marketplace 校验会直接拒收带 `appearance` 的包），桌宠只有完整包才有
 
@@ -147,7 +156,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 | 文件 | 说明 | 下载 |
 | --- | --- | --- |
-| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.24.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.24.zip) |
+| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.25.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.25.zip) |
 | 补丁器启动器 | 只含打补丁那套东西，Code 更新后重打补丁用 | [mavis-traffic-pet-code-mod-launcher.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-code-mod-launcher.zip) |
 
 完整包解压出来就是插件本体（根目录直接是 `.minimax-plugin/plugin.json`），
@@ -194,7 +203,7 @@ Code 自带的「从 Git 仓库导入」直接认这个仓库：
 
 1. 左侧栏「插件 · 技能」→ 右上角「创建 ∨」→ **从 Git 仓库导入**
 2. 仓库地址填 `https://github.com/iddsxbk/mavis-traffic-pet`
-3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.24`、2 个技能、来源提交号
+3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.25`、2 个技能、来源提交号
 4. 点「导入」
 
 > ⚠️ 导入只装插件本体与 Skill；**右下角浮动挂件仍需打补丁**（方式 B 的 `apply.cmd`），
@@ -263,9 +272,10 @@ mavis-traffic-pet/
   dock/                           Code 窗口内浮动挂件（宿主扩展点的接入文件）
   pages/pet/                      桌面桌宠页面（透明窗口，默认不开，仅完整包）
   assets/                         大头形象与三套表情 PNG
-  scripts/query-usage.mjs         查询额度并写快照
-  skills/                         两个 Skill：流量查询 + 用量可视化
-                                  （各自自带 scripts/query-usage.mjs，单装也能跑）
+  scripts/query-usage.mjs         上架版归并器：吃宿主 usage_get 的返回，纯计算不写文件
+  scripts/query-usage-quota.mjs   自用版额度脚本：查 M Plan 额度窗口（仅完整包）
+  skills/                         三个 Skill：用量统计 + 用量可视化 + 自用额度查询
+                                  （前两个上架，自用那个只随完整包）
   appearance/appearance.json      外观声明（设置项、桌宠槽位，仅完整包）
   tools/code-mod/                 给 Code 打「插件浮动面板」扩展点的补丁器
   tools/byok/                     切到自有开放平台 API Key 的脚本
@@ -275,8 +285,11 @@ mavis-traffic-pet/
 ## 常用命令
 
 ```powershell
-# 查一次额度（脚本会自动定位 MCode 数据目录并写快照）
-node scripts\query-usage.mjs
+# 统计用量：把宿主 usage_get 的返回存成 json，跑归并脚本（纯计算，不联网不写文件）
+node scripts\query-usage.mjs --input usage.json --days 7
+
+# 查一次额度窗口（仅完整包；默认不写任何文件，需要快照加 --write <路径>）
+node scripts\query-usage-quota.mjs
 
 # 补丁器体检：全量校验当前包 / 备份 / 基线（不用退出 Code）
 tools\code-mod\check.cmd
@@ -294,6 +307,10 @@ node tools\release\build-release.mjs
 **Q：装完右下角没有大头？**
 A：市场装的不会有（市场包不含补丁）。走 GitHub 完整包的话，检查 `apply.cmd` 有没有报错，
 以及 Code 是不是真的退出了（托盘右键退出）。
+
+**Q：市场版为什么没有「还剩多少额度」？**
+A：额度窗口要读本机登录态，上架包不做这件事，改走宿主 `usage_get` 能力给 token 用量统计与图表；
+额度百分比以宿主 App 的「用量」面板为准。完整包（含 `mavis-usage-query-self` 技能）仍然能查额度窗口。
 
 **Q：打补丁安全吗？**
 A：原包一定先备份成 `app.asar.bak-<时间戳>`；产物和安装结果都做全量 SHA256 校验；
@@ -352,7 +369,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 - manifest 字段、Skill frontmatter、示例条数逐项校验
 - 产物回读校验，确认 ZIP 条目和源文件一一对应
 
-**上架包**只含两个 Skill + 桌宠形象 + 素材（魔改层需要改宿主 `app.asar`，不随包分发）；
+**上架包**只含两个 Skill + 桌宠形象 + 素材（23 个文件；打补丁那层不随包分发，上架包也不含额度直查脚本）；
 **完整包**含浮动挂件与补丁器，供本地自用与源码分发。
 
 ## 灵感来源 · 致谢
@@ -385,12 +402,14 @@ node tools\release\build-release.mjs full        # 只生成完整包
 `icon.png` 由作者提供；其余代码与文档随包 as-is 分发。
 立绘 `pages/pet/mavis.png` 来自 **ZipZipPipe**，大头图 `assets/mavis-avatar.png` 由 **哈基米** 改图生成，表情图由 **小大老师** 自己生成 —— 详见上面的「灵感来源 · 致谢」。
 
-包内不含任何 API Key、Token 或账号凭据，额度数据一律从本机登录态读取。
+包内不含任何 API Key、Token 或账号凭据。上架包的数据一律来自宿主 `usage_get` 能力；
+完整包的额度脚本读本机登录态，只在你自己的机器上跑。
 
 作者：魔炮天王魔理沙（GitHub: `iddsxbk`），也就是上面致谢里的小大老师。包内不写邮箱等联系方式，需要联系请走插件市场的开发者渠道。
 
 ## 相关文档
 
 - 补丁器细节：`tools/code-mod/README.md`
+- 上架包文案来源：`tools/release/README.market.md`
 - 可视化组件规范：`skills/mavis-usage-query-visualizer/references/`
 - 额度查询技能：`skills/mavis-usage-query/SKILL.md`

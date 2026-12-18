@@ -10,9 +10,10 @@
 
 **选择规则**：
 
-- 近 7 天里 ≥6 个数据点要比较 → 用本配方（Chart.js 柱状图）。
-- 只有 ≤5 个有消耗的天 → 降级为配方 B。
-- 完全没有 `daily` → 不出图，走文字表格。
+- 有效 `daily` 数据点 ≥6 → 用本配方（Chart.js 柱状图）。
+  **数据点 = `daily` 里的有效行数，真实的零消耗日也算一个数据点**（口径与 SKILL.md、examples.md 一致）。
+- 有效 `daily` 数据点 ≤5 → 降级为配方 B。
+- 完全没有 `daily`，或 `daily` 全部为 0 → 不出图，走文字表格。
 
 **输入字段**：
 
@@ -25,6 +26,8 @@
 | `daily[].models[].model` | 模型名 | 缺模型的当天不计入模型占比 | 同上 |
 | `totals.peakDate` / `totals.peakToken` | 日期 / token | 缺失则不渲染峰值日交互 | 由 `daily` 派生 |
 | `totals.cacheHitPercent` | 百分比 | 可为 null，显示 — | 由 `daily` 派生 |
+| `totals.totalToken` | token | **可为 null**（区间内有字段缺失 = 未知），显示「未知」 | 由 `daily` 派生 |
+| `totals.complete` / `totals.incompleteDates` | 布尔 / 日期数组 | 不完整时在卡片里说明缺哪几天 | 由 `daily` 派生 |
 | `interval.*` / `weekly.*` | 百分比 / 时长 | **可选**：没有就隐藏对应的卡 | 自用包才提供 |
 
 **归并口径（必须遵守）**：
@@ -32,6 +35,8 @@
 - 每日总量 = `total_input_token + total_output_token`；`total_input_token` 已经含缓存读取，**不要**再加 `total_cache_read_token`。
 - 每个模型的贡献 = 该模型 `input_token + output_token`；**不要**用上游自带的 `total_token`（那个字段把缓存重复计了一次）。
 - 缓存命中率 = `total_cache_read_token / total_input_token * 100`；**分母为 0 或字段缺失时结果是 null（未知），不是 0**。
+- **缺失 ≠ 0**：上游没给或给了非法值的字段一律是 `null`（未知），只有明确的 0 才是 0。
+  依赖缺失字段的总量与命中率按**未知**处理，并在 `totals.complete` / `totals.incompleteDates` 里说明缺哪几天，不要补零凑一个「正常」总量。
 
 **Widget kind 与布局**：`kind="dashboard"`，`capabilities="resize,sendPrompt"`，`height` 780–860、`min-height` 560–640、`max-height` ≤1200。
 
@@ -75,7 +80,7 @@
 
 **业务问题**：区间很短，用户只想知道「这段时间烧了多少」。
 
-**选择规则**：`daily` 里 `totalToken > 0` 的天数 ≤5。
+**选择规则**：有效 `daily` 数据点 ≤5（数据点 = `daily` 里的有效行数；**真实的零消耗日也算一个数据点**，不是「有消耗的天数」）。
 
 **实现**：`kind="chart"` 或干脆不出图 —— 一张 KPI 卡（总量 + 日均）+ 一组 CSS bench 条（每天一行）。不要为了凑图表而用 Chart.js。
 

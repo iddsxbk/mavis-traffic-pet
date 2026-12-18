@@ -5,7 +5,7 @@
 
 注意示例与实现的一致性：
 
-- 7 个数据点（≥6）→ 每日消耗用 Chart.js 柱状图；
+- 7 个有效数据点（≥6）→ 每日消耗用 Chart.js 柱状图（**真实的零消耗日也算一个数据点**）；
 - 模型占比只有 3 条（≤5）→ 用 CSS bench 条，不起第二个 Chart.js 图；
 - 全部取色走 `--mw-*` 令牌与 `window.mavisTheme.tokens`，无硬编码 hex；
 - 缓存命中率**可为空**（当天没有输入 token 时是 null），tooltip 与 KPI 卡都判空显示「—」；
@@ -23,7 +23,7 @@
   capabilities="resize,sendPrompt"
   theme="app"
   token-set="mavis.semantic.v1">
-  <mavis-meta type="json">{"summary":"近 7 天消耗 6596.4 万 token，71% 集中在 12-18 一天；整体缓存命中率 95.58%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"dashboard","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken","inputToken","cacheReadToken","outputToken"]},"interactions":[{"id":"drill-peak","label":"分析峰值日","capability":"sendPrompt"},{"id":"drill-models","label":"拆解模型构成","capability":"sendPrompt"},{"id":"drill-cache","label":"缓存命中率","capability":"sendPrompt"},{"id":"drill-summary","label":"总结近 7 天用量","capability":"sendPrompt"}]}</mavis-meta>
+  <mavis-meta type="json">{"summary":"近 7 天消耗 20642.1 万 token，68.0% 集中在 12-17 一天，整体缓存命中率 95.58%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"dashboard","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken","inputToken","cacheReadToken","outputToken"]},"interactions":[{"id":"drill-peak","label":"分析峰值日","capability":"sendPrompt"},{"id":"drill-models","label":"拆解模型构成","capability":"sendPrompt"},{"id":"drill-cache","label":"缓存命中率","capability":"sendPrompt"},{"id":"drill-summary","label":"总结近 7 天用量","capability":"sendPrompt"}]}</mavis-meta>
   <mavis-style>
 body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:14px; }
 .wrap { display:flex; flex-direction:column; gap:12px; }
@@ -76,7 +76,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
     <div class="kpi clickable" data-action="drill-cache">
       <div class="kpi-label">缓存命中率</div>
       <div class="kpi-value ok">95.58%</div>
-      <div class="kpi-sub">命中 19662.1 万 token</div>
+      <div class="kpi-sub">命中 19661.1 万 token</div>
       <div class="kpi-hint">点击看看怎么提升</div>
     </div>
     <div class="kpi">
@@ -149,7 +149,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
   </div>
 </div>
   </mavis-html>
-  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"range":{"from":"2026-12-12","to":"2026-12-18"},"daily":[{"date":"2026-12-12","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-13","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-14","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-15","totalToken":16869180,"inputToken":16673429,"cacheReadToken":16040399,"outputToken":195751,"cacheHitPercent":96.2,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":16869124,"inputToken":16673401,"cacheReadToken":16040399,"outputToken":195723},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}]},{"date":"2026-12-16","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015,"cacheHitPercent":97.04,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015}]},{"date":"2026-12-17","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569,"cacheHitPercent":95.58,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569}]},{"date":"2026-12-18","totalToken":47228587,"inputToken":46997797,"cacheReadToken":44784966,"outputToken":230790,"cacheHitPercent":95.29,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":47203978,"inputToken":46973410,"cacheReadToken":44761926,"outputToken":230568},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222}]}],"models":[{"model":"MiniMax-M3.1-Flash","totalToken":206396046,"inputToken":205687171,"cacheReadToken":196587569,"outputToken":708875},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196620609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878}}</mavis-data>
+  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"range":{"from":"2026-12-12","to":"2026-12-18"},"daily":[{"date":"2026-12-12","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-13","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-14","totalToken":0,"inputToken":0,"cacheReadToken":0,"outputToken":0,"cacheHitPercent":null,"models":[]},{"date":"2026-12-15","totalToken":16869180,"inputToken":16673429,"cacheReadToken":16040399,"outputToken":195751,"cacheHitPercent":96.2,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":16869124,"inputToken":16673401,"cacheReadToken":16040399,"outputToken":195723},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}]},{"date":"2026-12-16","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015,"cacheHitPercent":97.04,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":1866066,"inputToken":1844051,"cacheReadToken":1789504,"outputToken":22015}]},{"date":"2026-12-17","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569,"cacheHitPercent":95.58,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":140456878,"inputToken":140196309,"cacheReadToken":133995740,"outputToken":260569}]},{"date":"2026-12-18","totalToken":47228587,"inputToken":46997797,"cacheReadToken":44784966,"outputToken":230790,"cacheHitPercent":95.29,"models":[{"model":"MiniMax-M3.1-Flash","totalToken":47203978,"inputToken":46973410,"cacheReadToken":44761926,"outputToken":230568},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222}]}],"models":[{"model":"MiniMax-M3.1-Flash","totalToken":206396046,"inputToken":205687171,"cacheReadToken":196587569,"outputToken":708875},{"model":"MiniMax-M4","totalToken":24609,"inputToken":24387,"cacheReadToken":23040,"outputToken":222},{"model":"MiniMax-H3-768P","totalToken":56,"inputToken":28,"cacheReadToken":0,"outputToken":28}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196610609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878}}</mavis-data>
   <mavis-script>
 (function () {
   var d = window.__mavisData["main"];
@@ -268,7 +268,7 @@ body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); 
 }());
   </mavis-script>
   <mavis-fallback>
-近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token，其中 12-17 一天占 140,456,878 token（68.0%），12-18 为 47,228,587 token（22.9%），12-15 为 16,869,180 token，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%（命中 196,620,609 / 输入 205,711,586）。
+近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token，其中 12-17 一天占 140,456,878 token（68.0%），12-18 为 47,228,587 token（22.9%），12-15 为 16,869,180 token，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%（命中 196,610,609 / 输入 205,711,586）。
 
 关键数据点：
 - 12-17：140,456,878 token（占 68.0%），缓存命中 95.58%

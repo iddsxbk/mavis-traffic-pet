@@ -65,6 +65,8 @@ description: 把 Mavis 用量统计拿到的数据渲染成 mavis.widget.v1 交�
    - `cacheHitPercent` = 当天 `total_cache_read_token / total_input_token * 100`（百分数；`total_input_token` 为 0 或缺失时标记为未知/null，**不要**写 0）。
 
 3. 空数组、字段缺失或接口报错时，走「错误/空状态」处理，不要用 0 冒充真实用量。
+   归并器在字段缺失时给的是 **null（未知）**，并在 `totals.complete=false` 时列出缺失日期 ——
+   照实渲染成「未知」/「—」，**不要**用 0 冒充，也不要拿已知的部分累加成「正常总量」。
 
 ## 渲染规则
 
@@ -76,7 +78,14 @@ description: 把 Mavis 用量统计拿到的数据渲染成 mavis.widget.v1 交�
 - 每日消耗用 Chart.js（7 个数据点 ≥ 6）；模型占比只有 2–3 条，**用 CSS bench 条**，不另起一个 Chart.js 图。
 - 每个 canvas 必须包在有显式高度的容器里（如 `height: 168px`）。
 - 宠物卡的头像用 `references/mascot/mavis-avatar.datauri.txt` 的 data URI 内联（透明底粉毛 chibi，128×128 调色板 PNG，data URI 约 7.4 KB 字符），卡片里显示 120×120 且**不画底色方块**；**禁止**远程图片或本机路径。
-- 可空的数值（缓存命中率等）在模板里必须判空显示「—」，**禁止**直接 `.toFixed()` 空值。
+- 可空的数值（缓存命中率、总量等）在模板里必须判空显示「—」/「未知」，**禁止**直接 `.toFixed()` 空值。
+- **宠物卡的气泡正文必须渲染真实用量摘要**：区间总量 / 日均 / 有消耗天数 / 峰值日 / 缓存命中率，
+  从 `d.totals` / `d.days` 取；额度窗口缺失时也不该只剩一句问候语。
+- **额度数据缺失时，点击台词走中性台词池**（只谈已知的 token 用量，或提示去宿主「用量」面板看），
+  不许出现「额度宽裕」「余额见底」这类没有数据支撑的说法；只有对应窗口的 `used` 存在时才按水位分档，
+  周窗口的数据也不能拿来推断 5 小时窗口。
+- **数据点计数口径统一**：`daily` 里的**有效行数**（真实的零消耗日也算一个数据点），
+  与 `components.md`、`examples.md` 保持一致。
 
 ## 交互
 
@@ -100,6 +109,8 @@ description: 把 Mavis 用量统计拿到的数据渲染成 mavis.widget.v1 交�
 - Widget 前后各最多一句人话；不要在 Widget 外重复 KPI 表格或再写一份分析。
 - `<mavis-fallback>` 写 2–4 句结论 + top 3–5 个数据点，Host 渲染失败时它就是答案。
 - `mavis-meta.interactions[].capability` 必须是 `"sendPrompt"`。
+- **summary、可见结论、`<mavis-fallback>` 三者必须来自同一份 `<mavis-data>` 快照**；
+  换快照时三处一起改，总量、峰值日、占比、命中率不能互相打架。
 
 ## 边界
 

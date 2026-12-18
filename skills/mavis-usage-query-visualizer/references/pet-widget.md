@@ -8,7 +8,9 @@
 - 用户问额度 / 桌宠 / 还剩多少 / 看看用量 —— **默认出这张宠物卡**；
 - 用户要"图表""看板""明细""模型构成" —— 出完整仪表盘（见 `examples.md`）。
 
-宠物卡 = 大头 + 气泡（用量摘要 / 数据时间）+ 近 7 天柱状图 + 2 个按钮。
+宠物卡 = 大头 + 气泡（**真实用量摘要** / 数据时间）+ 近 7 天柱状图 + 2 个按钮。
+气泡正文必须能从 `d.totals` / `d.days` 渲染出区间总量、日均、有消耗天数、峰值日、缓存命中率 ——
+额度窗口缺失时也不能只剩一句问候语。
 结构与下面模板完全一致；换真实数值时**必须同步改三处**：`<mavis-data>` 的数据、`<mavis-meta>` 的 summary、`<mavis-fallback>` 的兜底文本 —— 三者都来自同一份当前快照，日期、额度、总量、模型占比不能互相打架。
 
 ## 头像素材
@@ -32,7 +34,10 @@
    - 松开 `pointerup` → 主音「啵」（760→1480Hz 上滑 + 三角波 1520→1180Hz，140ms），
      **排在按下音播完之后**再响，听感是「点下去再弹起来」
 2. **台词气泡按点击循环**（猫姬的三段式）：弹一句 → 再点换一句 → 轮完一圈收起。
-   台词按用量水位分档（≥90 告急 / ≥70 收敛 / 其余宽松）。
+   台词分档**必须有数据依据**：只有拿到对应额度窗口的 `used` 才用额度台词（周窗口 ≥90 告急 / ≥70 收敛）；
+   **额度未知时一律走中性台词**（只谈已知的 token 用量，或提示去宿主「用量」面板看），
+   不许出现「额度宽裕」「余额见底」这类没有数据支撑的说法；
+   周窗口的数据**不能**拿来推断 5 小时窗口的状态。
 3. **自动收起 + 悬停暂停**：8 秒后自动收起；鼠标停在气泡上时**倒计时暂停**，移开继续。
 4. **挤压动画**：`pointerdown` 压扁（scale .9），`pointerup` 回弹（420ms boop 关键帧）。
 
@@ -48,7 +53,8 @@
 - 数值只从 `window.__mavisData["main"]` 读，不在脚本里另抄一份。
 - 两个按钮必须挂 `addEventListener`，`sendPrompt` 的 `text` 与 `userIntent` 用中文。
 - `mavis-meta.interactions[].capability` 必须是 `"sendPrompt"`。
-- 近 7 天数据点 < 6 时**不画图**：隐藏 chart 容器，只留气泡，不要用 0 凑一条假曲线。
+- 近 7 天**有效数据点** < 6 时**不画图**：隐藏 chart 的**父容器**（不只是不画 canvas），只留气泡与按钮，不要用 0 凑一条假曲线。
+- 气泡正文必须渲染真实用量摘要（总量 / 日均 / 活跃天数 / 峰值日 / 缓存命中率），不能只剩问候语；额度窗口缺失时隐藏对应 meter 即可。
 - 数据快照要带更新时间（气泡底部 `更新于 …`）。
 
 ## 数据字段
@@ -57,8 +63,12 @@
 | --- | --- |
 | `updatedAt` | 快照时间戳 |
 | `greeting` | 插件设置 `greeting` 的默认值 |
-| `daily[].date / totalToken` | 业务技能归并结果（宿主 `usage_get` 的 `usage.date_model_usage` 最后 7 条） |
+| `daily[].date` | 业务技能归并结果（宿主 `usage_get` 的 `usage.date_model_usage` 最后 7 条） |
+| `daily[].totalToken` | 同上；**可为空**（该天字段缺失 = 未知），显示 —，不要写 0 |
 | `daily[].cacheHitPercent` | 同上；**可为空**（未知），显示 —，不要写 0 |
+| `totals.totalToken / cacheHitPercent / activeDays / peakDate / peakToken` | 同上；**可为空**（区间内有字段缺失时按未知处理），显示「未知」 |
+| `days` | 区间天数，用来算日均 |
+| `totals.complete` / `totals.incompleteDates` | 数据是否完整；不完整时要在气泡里说明，别假装正常 |
 | `interval.*` / `weekly.*` | **可选**：额度窗口只有自用包会提供；没有就隐藏这两条 meter |
 
 口径细则见 `references/data-schema.json`。
@@ -77,7 +87,7 @@
   capabilities="resize,sendPrompt"
   theme="app"
   token-set="mavis.semantic.v1">
-  <mavis-meta type="json">{"summary":"周额度已用 100%，5 小时窗口已用 11%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"bar","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken"]},"interactions":[{"id":"pet-detail","label":"看近 7 天明细","capability":"sendPrompt"},{"id":"pet-refresh","label":"刷新额度数据","capability":"sendPrompt"}]}</mavis-meta>
+  <mavis-meta type="json">{"summary":"近 7 天消耗 20642.1 万 token，68.0% 集中在 12-17 一天，整体缓存命中率 95.58%。","dataSource":"宿主 usage_get 用量视图（usage.date_model_usage）","chartType":"bar","datasetShape":{"rows":7,"dimensions":["date"],"measures":["totalToken"]},"interactions":[{"id":"pet-detail","label":"看近 7 天明细","capability":"sendPrompt"},{"id":"pet-refresh","label":"刷新用量数据","capability":"sendPrompt"}]}</mavis-meta>
   <mavis-style>
     body { margin:0; padding:16px; background: var(--mw-bg); color: var(--mw-text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:14px; }
     .pet-row { display:flex; gap:14px; align-items:flex-start; position:relative; }
@@ -97,7 +107,8 @@
     @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
     @media (prefers-reduced-motion: reduce) { .avatar { animation: none; } .avatar-wrap.booping { animation: none; } .say { transition: none; } }
     .bubble { flex:1; min-width:0; background: var(--mw-surface); border:1px solid var(--mw-border); border-radius:14px; padding:12px 14px; }
-    .greet { font-size:13px; color: var(--mw-text-muted); margin-bottom:10px; }
+    .greet { font-size:13px; color: var(--mw-text-muted); margin-bottom:6px; }
+    .usage { font-size:13px; color: var(--mw-text); line-height:1.5; margin-bottom:10px; }
     .meter + .meter { margin-top:9px; }
     .meter-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:12px; color: var(--mw-text-muted); }
     .meter-head b { color: var(--mw-text); font-weight:600; font-size:13px; }
@@ -123,6 +134,7 @@
       <div class="say" id="pet-say" role="status" aria-live="polite"></div>
       <div class="bubble">
         <div class="greet" id="pet-greet">今天也要省着点用哦～</div>
+        <div class="usage" id="pet-usage">正在统计用量…</div>
         <div class="meter" id="pet-weekly-meter">
           <div class="meter-head"><span>周额度</span><b><span id="pet-weekly-used">—</span>% 已用</b></div>
           <div class="track"><div class="fill" id="pet-weekly-fill"></div></div>
@@ -131,17 +143,17 @@
           <div class="meter-head"><span>5 小时窗口</span><b><span id="pet-interval-used">—</span>%</b></div>
           <div class="track"><div class="fill" id="pet-interval-fill"></div></div>
         </div>
-        <div class="stamp" id="pet-stamp">正在读取额度…</div>
+        <div class="stamp" id="pet-stamp">正在统计用量…</div>
       </div>
     </div>
-    <div class="chart-wrap"><canvas id="pet-chart"></canvas></div>
+    <div class="chart-wrap" id="pet-chart-wrap"><canvas id="pet-chart"></canvas></div>
     <div class="actions">
       <button class="btn primary" id="pet-detail" type="button">看近 7 天明细</button>
-      <button class="btn" id="pet-refresh" type="button">刷新额度数据</button>
+      <button class="btn" id="pet-refresh" type="button">刷新用量数据</button>
     </div>
     <div class="note" id="pet-note"></div>
   </mavis-html>
-  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","greeting":"今天也要省着点用哦～","daily":[{"date":"2026-12-12","totalToken":0},{"date":"2026-12-13","totalToken":0},{"date":"2026-12-14","totalToken":0},{"date":"2026-12-15","totalToken":16869180},{"date":"2026-12-16","totalToken":1866066},{"date":"2026-12-17","totalToken":140456878},{"date":"2026-12-18","totalToken":47228587}],"totals":{"totalToken":206420711,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878}}</mavis-data>
+  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"greeting":"今天也要省着点用哦～","daily":[{"date":"2026-12-12","totalToken":0},{"date":"2026-12-13","totalToken":0},{"date":"2026-12-14","totalToken":0},{"date":"2026-12-15","totalToken":16869180},{"date":"2026-12-16","totalToken":1866066},{"date":"2026-12-17","totalToken":140456878},{"date":"2026-12-18","totalToken":47228587}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196610609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878,"complete":true,"incompleteDates":[]}}</mavis-data>
   <mavis-script>
 (function () {
   var d = window.__mavisData["main"];
@@ -157,9 +169,14 @@
 
   /* ---------- 点击反馈：按下/松开两段音 + 台词气泡循环 ---------- */
   var LINES = {
-    rich: ["额度还宽裕，放手造吧～", "5 小时窗口空着，趁机多整点", "今天状态不错，要继续吗？", "记得常回来看看我"],
-    mid: ["悠着点，token 也要喘口气", "今天花得有点快，收一收", "够用，但别一口气造太多"],
-    tight: ["⚠ 周额度告急，先停一停", "余额见底了，缓一缓再冲", "周窗口用满了，等它重置吧"]
+    /* 额度未知时的中性台词：只谈已知的 token 用量，不碰额度 / 余额 */
+    neutral: ["今天用了多少，看上面那行数字～", "数据刚更新，点我看看消耗～", "额度看宿主「用量」面板，这里报消耗", "token 消耗都记着呢，我不瞎说", "想知道还剩多少，去宿主用量面板瞄一眼"],
+    /* 有 5 小时窗口数据时，才能说 5 小时窗口 */
+    richInterval: ["5 小时窗口还有余，放手造吧～", "这轮 5 小时窗口还空着，趁机多整点", "5 小时额度没紧张，继续也行", "记得常回来看看我"],
+    /* 只有周窗口数据时说周窗口，不推断 5 小时窗口 */
+    richWeekly: ["周额度还宽裕，慢慢来～", "这周还够用，别一口气造太多", "周窗口没紧张，稳着来", "记得常回来看看我"],
+    mid: ["悠着点，token 也要喘口气", "今天花得有点快，收一收", "还能用，但别一口气造太多"],
+    tight: ["⚠ 周额度告急，先停一停", "周窗口用满了，等它重置吧", "周额度见底了，缓一缓再冲"]
   };
   var audioCtx = null;
   var sayEl = el("pet-say");
@@ -216,9 +233,20 @@
     tone(at, "sine", 760, 1480, 0.14, 0.15);
     tone(at + 0.02, "triangle", 1520, 1180, 0.12, 0.06);
   }
+  /* 台词分档必须有数据依据：额度缺失一律走中性池 */
+  function quotaUsed(w) {
+    if (!w || w.used == null || typeof w.used !== "number" || !isFinite(w.used)) return null;
+    return w.used;
+  }
   function linePool() {
-    var used = (d.weekly && d.weekly.used) || 0;
-    return used >= 90 ? LINES.tight : used >= 70 ? LINES.mid : LINES.rich;
+    var w = quotaUsed(d.weekly);
+    var iv = quotaUsed(d.interval);
+    if (w === null && iv === null) return LINES.neutral;
+    if (w !== null && w >= 90) return LINES.tight;
+    if (w !== null && w >= 70) return LINES.mid;
+    if (iv !== null) return LINES.richInterval;
+    if (w !== null) return LINES.richWeekly;
+    return LINES.neutral;
   }
   function tickSayClock() {
     if (sayTimer) clearTimeout(sayTimer);
@@ -313,6 +341,22 @@
   setMeter("pet-weekly", d.weekly && d.weekly.used, d.weekly && d.weekly.resetIn);
   setMeter("pet-interval", d.interval && d.interval.used, d.interval && d.interval.resetIn);
   if (el("pet-greet") && d.greeting) el("pet-greet").textContent = d.greeting;
+  /* 气泡正文：真实用量摘要（额度窗口缺失时也不能只剩一句问候语） */
+  if (el("pet-usage")) {
+    var tt = d.totals || {};
+    var daysN = d.days || rows.length || 0;
+    var parts2 = [];
+    if (tt.totalToken != null) {
+      parts2.push("近 " + daysN + " 天共 " + nf.format(tt.totalToken) + " token");
+      if (daysN > 0) parts2.push("日均 " + nf.format(Math.round(tt.totalToken / daysN)));
+      if (tt.activeDays != null) parts2.push("有消耗 " + tt.activeDays + " 天");
+    } else {
+      parts2.push("近 " + daysN + " 天用量不完整（" + ((tt.incompleteDates || []).join("、") || "部分日期") + " 字段缺失），总量未知");
+    }
+    if (tt.peakDate) parts2.push("峰值 " + tt.peakDate.slice(5) + "（" + nf.format(tt.peakToken || 0) + "）");
+    parts2.push("缓存命中 " + (tt.cacheHitPercent == null ? "未知" : tt.cacheHitPercent.toFixed(2) + "%"));
+    el("pet-usage").textContent = parts2.join(" · ");
+  }
   if (el("pet-stamp")) {
     var bits = [];
     if (d.updatedAt) bits.push("更新于 " + d.updatedAt);
@@ -321,13 +365,20 @@
     el("pet-stamp").textContent = bits.join(" · ") || "暂无快照";
   }
   if (el("pet-note")) {
-    var w = d.weekly || {};
-    el("pet-note").textContent = (w.used != null && w.used >= 90)
+    var wUsed = quotaUsed(d.weekly);
+    el("pet-note").textContent = (wUsed !== null && wUsed >= 90)
       ? "⚠ 周额度是硬门槛（与 5 小时窗口同一个额度池），余额不足会改扣已购买积分。"
-      : "";
+      : (quotaUsed(d.weekly) === null && quotaUsed(d.interval) === null
+        ? "额度窗口以宿主 App 的「用量」面板为准，这里只报 token 消耗。"
+        : "");
   }
 
   var chart = null;
+  /* 有效数据点不足 6 个：连父容器一起藏掉，不留空图表区域 */
+  if (rows.length < 6) {
+    var cwrap = el("pet-chart-wrap");
+    if (cwrap) cwrap.style.display = "none";
+  }
   if (rows.length >= 6 && document.getElementById("pet-chart")) {
     var colors = function (tk) { return values.map(function (v) { return v === peak && v > 0 ? tk.accent : tk.accent + "4D"; }); };
     var borders = function (tk) { return values.map(function (v) { return v === peak && v > 0 ? tk.accent : tk.accent + "80"; }); };
@@ -423,7 +474,7 @@
 })();
   </mavis-script>
   <mavis-fallback>
-近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token：12-17 占 140,456,878（68.0%），12-18 为 47,228,587（22.9%），12-15 为 16,869,180，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%。
+近 7 天（12-12 ~ 12-18）共消耗 206,420,711 token：12-17 占 140,456,878（68.0%），12-18 为 47,228,587（22.9%），12-15 为 16,869,180，其余 3 天为 0。模型构成上 MiniMax-M3.1-Flash 占 99.99%、MiniMax-M4 占 0.01%。整体缓存命中率 95.58%（命中 196,610,609 / 输入 205,711,586）。
   </mavis-fallback>
 </mavis-widget>
 ```

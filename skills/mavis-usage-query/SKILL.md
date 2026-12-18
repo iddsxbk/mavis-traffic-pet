@@ -27,6 +27,8 @@ description: 统计当前 MiniMax Code 账号的 token 用量（近 N 天每日�
 - 每个模型的贡献 = 该模型 `input_token + output_token`。**不要**用上游自带的 `total_token`（那个口径把缓存重复计了一次）。
 - 缓存命中率 = `total_cache_read_token / total_input_token * 100`；分母为 0 或字段缺失时是**未知（null）**，绝不写 0 冒充。
 - 近 N 天 = `date_model_usage` 的**最后 N 条**，按 `date` 升序（最新一天在末尾）。
+- **缺失 ≠ 0**：上游没给或给了非法值的字段一律是**未知（null）**，不是 0；
+  脚本会在 `totals.complete` / `totals.incompleteDates` 里标出缺哪几天，依赖缺失字段的总量与命中率也按未知处理。
 
 ## 执行步骤
 
@@ -52,7 +54,7 @@ description: 统计当前 MiniMax Code 账号的 token 用量（近 N 天每日�
 
    | 指标 | 取值 |
    | --- | --- |
-   | 近 N 天总消耗 | `totals.totalToken` |
+   | 近 N 天总消耗 | `totals.totalToken`（区间内有字段缺失时为 null = 未知） |
    | 日均 | `totals.totalToken / days` |
    | 有消耗的天数 | `totals.activeDays` |
    | 峰值日 | `totals.peakDate` / `totals.peakToken` |
@@ -63,6 +65,7 @@ description: 统计当前 MiniMax Code 账号的 token 用量（近 N 天每日�
    - `usage_get` 报 `UI_UNAVAILABLE`：宿主窗口没开 —— 请用户打开 MiniMax Code 桌面窗口后重试。
    - `usage_get` 返回 `base_resp.status_code != 0`：原样转述服务端给的原因，不要编数字。
    - `date_model_usage` 为空、或某天没有消耗：如实说「当天没有消耗记录」，不要用 0 冒充真实用量。
+   - 脚本提示「数据不完整」：说明缺哪几天，总量与命中率按**未知**报，不要补零凑一个「正常总量」。
 
 ## 额度窗口（5 小时 / 周限额）说明
 

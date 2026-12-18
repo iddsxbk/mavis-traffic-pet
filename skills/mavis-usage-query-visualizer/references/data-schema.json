@@ -56,24 +56,40 @@
       "meaning": "自然日"
     },
     "daily[].totalToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "当天总 token 消耗"
+      "meaning": "当天总 token 消耗",
+      "nullPolicy": "上游字段缺失或非法时为 null（未知），显示 —，不得当成 0"
     },
     "daily[].inputToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "当天输入 token，已包含缓存读取"
+      "meaning": "当天输入 token，已包含缓存读取",
+      "nullPolicy": "缺失时为 null（未知）"
     },
     "daily[].cacheReadToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "当天从缓存读取的 token（是 inputToken 的子集）"
+      "meaning": "当天从缓存读取的 token（是 inputToken 的子集）",
+      "nullPolicy": "缺失时为 null（未知）"
     },
     "daily[].outputToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "当天输出 token"
+      "meaning": "当天输出 token",
+      "nullPolicy": "缺失时为 null（未知）"
     },
     "daily[].cacheHitPercent": {
       "type": [
@@ -89,19 +105,31 @@
       "meaning": "模型名，稳定标识"
     },
     "daily[].models[].totalToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "该模型当天贡献的 token"
+      "meaning": "该模型当天贡献的 token",
+      "nullPolicy": "该模型字段缺失时为 null（未知）"
     },
     "models[].totalToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "该模型区间内累计 token"
+      "meaning": "该模型区间内累计 token",
+      "nullPolicy": "任一天该模型字段缺失时为 null（未知）"
     },
     "totals.totalToken": {
-      "type": "number",
+      "type": [
+        "number",
+        "null"
+      ],
       "unit": "token",
-      "meaning": "区间内 token 总量"
+      "meaning": "区间内 token 总量",
+      "nullPolicy": "区间内有字段缺失时为 null（未知），不得用已知的部分累加成「正常总量」"
     },
     "totals.cacheHitPercent": {
       "type": [
@@ -128,6 +156,49 @@
       "unit": "token",
       "optional": true,
       "meaning": "峰值日消耗"
+    },
+    "totals.inputToken": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "unit": "token",
+      "meaning": "区间内输入 token 合计",
+      "nullPolicy": "缺失时为 null（未知）"
+    },
+    "totals.cacheReadToken": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "unit": "token",
+      "meaning": "区间内缓存读取 token 合计",
+      "nullPolicy": "缺失时为 null（未知）"
+    },
+    "totals.outputToken": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "unit": "token",
+      "meaning": "区间内输出 token 合计",
+      "nullPolicy": "缺失时为 null（未知）"
+    },
+    "totals.complete": {
+      "type": "boolean",
+      "meaning": "区间内所有每日字段是否齐全；false 时总量与命中率按未知处理"
+    },
+    "totals.incompleteDates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "meaning": "字段缺失的日期列表（YYYY-MM-DD）"
+    },
+    "days": {
+      "type": "number",
+      "unit": "day",
+      "meaning": "区间天数（日均 = totals.totalToken / days）"
     }
   },
   "derivations": {
@@ -135,13 +206,14 @@
     "daily[].models[].totalToken": "该模型 input_token + output_token（不要用上游自带的 total_token，那个口径把缓存重复计了一次）",
     "daily[].cacheHitPercent": "total_cache_read_token / total_input_token * 100；分母为 0 或缺失时结果为 null（未知），不是 0",
     "models[].totalToken": "该模型在 daily 全部天数里的 totalToken 之和",
-    "totals.totalToken": "daily[].totalToken 之和",
-    "totals.cacheHitPercent": "sum(cacheReadToken) / sum(inputToken) * 100；分母为 0 时结果为 null",
+    "totals.totalToken": "daily[].totalToken 之和；任一天缺失时整体为 null（未知）",
+    "totals.cacheHitPercent": "sum(cacheReadToken) / sum(inputToken) * 100；分母为 0 或任一天字段缺失时结果为 null",
     "totals.activeDays": "daily 中 totalToken > 0 的天数",
     "totals.peakDate": "daily 中 totalToken 最大的一天的 date",
-    "model share": "models[].totalToken / totals.totalToken * 100"
+    "model share": "models[].totalToken / totals.totalToken * 100",
+    "缺失字段的处理": "上游缺失或非法的字段一律记为 null（未知），绝不归并成 0；只有明确的 0 才是 0。依赖缺失字段的总量、命中率按 null 处理，并在 totals.complete=false / totals.incompleteDates 里说明缺哪几天"
   },
-  "nullPolicy": "任何字段缺失时显示 —，不得用 0 冒充真实用量；缓存命中率分母为 0 时是 null（未知），不是 0；整段 daily 缺失时走空状态而不是空图。",
+  "nullPolicy": "任何字段缺失时显示 —，不得用 0 冒充真实用量；缺失 ≠ 0（上游没给 ≠ 明确是 0）；缓存命中率分母为 0 或字段缺失时是 null（未知），不是 0；区间内任一天字段缺失时总量按 null 处理并在 totals.incompleteDates 里说明；整段 daily 缺失时走空状态而不是空图。",
   "example": {
     "updatedAt": "2026-12-18 20:00",
     "days": 7,
@@ -286,12 +358,14 @@
     "totals": {
       "totalToken": 206420711,
       "inputToken": 205711586,
-      "cacheReadToken": 196620609,
+      "cacheReadToken": 196610609,
       "outputToken": 709125,
       "cacheHitPercent": 95.58,
       "activeDays": 4,
       "peakDate": "2026-12-17",
-      "peakToken": 140456878
+      "peakToken": 140456878,
+      "complete": true,
+      "incompleteDates": []
     }
   }
 }

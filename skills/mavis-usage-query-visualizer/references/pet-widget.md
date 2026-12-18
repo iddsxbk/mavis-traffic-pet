@@ -65,10 +65,11 @@
 | `greeting` | 插件设置 `greeting` 的默认值 |
 | `daily[].date` | 业务技能归并结果（宿主 `usage_get` 的 `usage.date_model_usage` 最后 7 条） |
 | `daily[].totalToken` | 同上；**可为空**（该天字段缺失 = 未知），显示 —，不要写 0 |
-| `daily[].cacheHitPercent` | 同上；**可为空**（未知），显示 —，不要写 0 |
+| `daily[].cacheHitPercent` | 同上；**可为空**（未知），显示 —，不要写 0；零消耗日写 `null`（分母为 0 = 未知），不是 0 |
 | `totals.totalToken / cacheHitPercent / activeDays / peakDate / peakToken` | 同上；**可为空**（区间内有字段缺失时按未知处理），显示「未知」 |
 | `days` | 区间天数，用来算日均 |
 | `totals.complete` / `totals.incompleteDates` | 数据是否完整；不完整时要在气泡里说明，别假装正常 |
+| `models[]` | 同上（区间内各模型的 token 构成）；`<mavis-fallback>` 要讲模型占比时以它为准 —— 数据里没有 `models` 就别在文案里讲模型构成 |
 | `interval.*` / `weekly.*` | **可选**：额度窗口只有自用包会提供；没有就隐藏这两条 meter |
 
 口径细则见 `references/data-schema.json`。
@@ -153,7 +154,7 @@
     </div>
     <div class="note" id="pet-note"></div>
   </mavis-html>
-  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"greeting":"今天也要省着点用哦～","daily":[{"date":"2026-12-12","totalToken":0},{"date":"2026-12-13","totalToken":0},{"date":"2026-12-14","totalToken":0},{"date":"2026-12-15","totalToken":16869180},{"date":"2026-12-16","totalToken":1866066},{"date":"2026-12-17","totalToken":140456878},{"date":"2026-12-18","totalToken":47228587}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196610609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878,"complete":true,"incompleteDates":[]}}</mavis-data>
+  <mavis-data name="main" type="json">{"updatedAt":"2026-12-18 20:00","days":7,"greeting":"今天也要省着点用哦～","daily":[{"date":"2026-12-12","totalToken":0,"cacheHitPercent":null},{"date":"2026-12-13","totalToken":0,"cacheHitPercent":null},{"date":"2026-12-14","totalToken":0,"cacheHitPercent":null},{"date":"2026-12-15","totalToken":16869180,"cacheHitPercent":96.2},{"date":"2026-12-16","totalToken":1866066,"cacheHitPercent":97.04},{"date":"2026-12-17","totalToken":140456878,"cacheHitPercent":95.58},{"date":"2026-12-18","totalToken":47228587,"cacheHitPercent":95.29}],"models":[{"model":"MiniMax-M3.1-Flash","totalToken":206396046},{"model":"MiniMax-M4","totalToken":24609},{"model":"MiniMax-H3-768P","totalToken":56}],"totals":{"totalToken":206420711,"inputToken":205711586,"cacheReadToken":196610609,"outputToken":709125,"cacheHitPercent":95.58,"activeDays":4,"peakDate":"2026-12-17","peakToken":140456878,"complete":true,"incompleteDates":[]}}</mavis-data>
   <mavis-script>
 (function () {
   var d = window.__mavisData["main"];

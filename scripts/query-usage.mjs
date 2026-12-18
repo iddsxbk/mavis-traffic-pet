@@ -10,6 +10,11 @@
  *
  * 数据目录解析顺序：
  *   --data-dir 参数 → MINIMAX_DATA_DIR / MAVIS_DATA_DIR / MCODE_DATA_DIR / MINIMAX_HOME 环境变量 → ~/.minimax
+ *
+ * 快照落点：从脚本所在目录向上找带 .minimax-plugin/plugin.json 的那一层（插件根），
+ *   快照写到 <插件根>/pages/pet/usage.json；找不到插件根（独立技能形态）时不写快照。
+ *   本文件是唯一实现；两个 Skill 目录下的 scripts/query-usage.mjs 是它的同步副本，
+ *   由 tools/sync-skill-scripts.mjs 维护。
  */
 
 import fs from 'node:fs'
@@ -34,8 +39,25 @@ function resolveDataDir() {
 }
 
 const DATA_DIR = resolveDataDir()
-const PLUGIN_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SNAPSHOT = path.join(PLUGIN_DIR, 'pages', 'pet', 'usage.json')
+
+/**
+ * 插件根目录 = 从脚本所在目录向上找带 `.minimax-plugin/plugin.json` 的那一层。
+ * 脚本会被复制进 Skill 目录（独立发布 / 从 Git 导入），那时向上找不到插件根，
+ * PLUGIN_ROOT 为 null —— 查询照常跑，只是不写桌宠快照。
+ */
+function resolvePluginRoot(startDir) {
+  let dir = startDir
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (fs.existsSync(path.join(dir, '.minimax-plugin', 'plugin.json'))) return dir
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return null
+}
+
+const PLUGIN_ROOT = resolvePluginRoot(path.dirname(fileURLToPath(import.meta.url)))
+const SNAPSHOT = PLUGIN_ROOT ? path.join(PLUGIN_ROOT, 'pages', 'pet', 'usage.json') : null
 
 /** 在 auth 目录下递归找 auth.json（不同 profile 目录名可能不同） */
 function findAuthFile(dir, depth = 0) {
@@ -356,7 +378,7 @@ const snapshot = {
   },
 }
 
-if (!has('--no-write')) {
+if (!has('--no-write') && SNAPSHOT) {
   try {
     fs.mkdirSync(path.dirname(SNAPSHOT), { recursive: true })
     fs.writeFileSync(SNAPSHOT, JSON.stringify(snapshot, null, 2) + '\n', 'utf8')
@@ -413,5 +435,5 @@ if (has('--json')) {
     }
   }
   console.log('')
-  console.log(has('--no-write') ? '（未写桌宠快照）' : '已刷新桌宠气泡快照：' + SNAPSHOT)
+  console.log(has('--no-write') || !SNAPSHOT ? '（未写桌宠快照）' : '已刷新桌宠气泡快照：' + SNAPSHOT)
 }

@@ -40,8 +40,11 @@ const MARKETPLACE_FILES = [
   'assets/dock-preview.png',
   'scripts/query-usage.mjs',
   'skills/mavis-usage-query/SKILL.md',
+  'skills/mavis-usage-query/scripts/query-usage.mjs',
   'skills/mavis-usage-query-visualizer/SKILL.md',
-  'skills/mavis-usage-query-visualizer/genui.json'
+  'skills/mavis-usage-query-visualizer/genui.json',
+  'skills/mavis-usage-query-visualizer/scripts/query-usage.mjs',
+  'skills/mavis-usage-query-visualizer/assets/mavis-avatar.png'
 ].concat(SKILL_REFS);
 
 const NOTICE = '> **上架包说明**：本包只含两个 Skill 与大头形象素材。' + BT + 'dock/' + BT + '（Code 窗口内浮动挂件）与 ' + BT + 'tools/code-mod/' + BT + '（给宿主打补丁的扩展点）需要改宿主 app.asar，属本地增强，不随包分发；未安装扩展点时浮动挂件不会出现，两个 Skill 照常可用。桌面桌宠（' + BT + 'appearance' + BT + ' 的 ' + BT + 'pet' + BT + ' 槽位）只有完整包才有：第三方上架不支持 ' + BT + 'appearance' + BT + ' 能力，市场版连声明都不带。**当日累计花销**（靠两次余额差值统计）同样是完整包专有，市场版不承诺这个能力。' + NL + NL;
@@ -249,6 +252,23 @@ const want = arg === 'marketplace' ? ['marketplace'] : arg === 'full' ? ['full']
 const mj = JSON.parse(fs.readFileSync(path.join(ROOT, '.minimax-plugin', 'plugin.json'), 'utf8'));
 const version = mj.version;
 let failed = false;
+
+// Skill 目录里的脚本副本必须与源实现一致，否则包内技能会指向旧脚本
+{
+  const src = fs.readFileSync(path.join(ROOT, 'scripts', 'query-usage.mjs'));
+  const copies = [
+    'skills/mavis-usage-query/scripts/query-usage.mjs',
+    'skills/mavis-usage-query-visualizer/scripts/query-usage.mjs'
+  ];
+  const drift = copies.filter((rel) => {
+    const p = path.join(ROOT, rel.split('/').join(path.sep));
+    return !fs.existsSync(p) || !fs.readFileSync(p).equals(src);
+  });
+  if (drift.length) {
+    console.error('[sync] Skill 目录脚本副本与源不一致：' + drift.join(', ') + ' —— 先跑 node tools/sync-skill-scripts.mjs');
+    process.exit(1);
+  }
+}
 for (const v of want) {
   const files = v === 'marketplace' ? MARKETPLACE_FILES.slice() : walk(ROOT, '', []);
   const entries = [];

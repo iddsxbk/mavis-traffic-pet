@@ -55,12 +55,12 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
 1. 运行脚本：
 
    ```bash
-   node "<插件目录>/scripts/query-usage.mjs"
+   node "scripts/query-usage.mjs"
    ```
 
-   插件目录就是本包根目录（相对本 SKILL.md 的路径是 `../../scripts/query-usage.mjs`）。
+   路径相对本 SKILL.md 所在目录 —— 脚本就在技能目录自己的 `scripts/` 下。
    脚本会自动定位 MCode 数据目录（`--data-dir` 参数 → `MINIMAX_DATA_DIR` → `MAVIS_DATA_DIR` → `MCODE_DATA_DIR` → `MINIMAX_HOME` 环境变量 → `~/.minimax`），
-   并把最新结果写入 `pages/pet/usage.json`。
+   并把最新结果写入插件根目录的 `pages/pet/usage.json`（插件形态下脚本会向上自动定位插件根；独立技能形态没有这个目录，加 `--no-write` 跳过写入）。
 
    需要纯 JSON 时加 `--json`；只想查不想刷新桌宠时加 `--no-write`。
 
@@ -104,7 +104,7 @@ description: 查询当前 MiniMax Code 账号的流量与额度（5 小时窗口
 
 ## 与可视化技能组合
 
-本技能负责把数据**取准**，渲染交给派生技能 `mavis-traffic-pet:mavis-usage-query-visualizer`。
+本技能负责把数据**取准**，渲染交给配套技能 `mavis-usage-query-visualizer`（插件形态下运行时技能名是 `mavis-traffic-pet:mavis-usage-query-visualizer`）。
 
 - **触发条件**：用户明确要"图表""看板""可视化"，或说"画出来""可视化展示"。
 - **组合方式**：先按上面跑完本技能，拿到额度窗口 + `date_model_usage` 这份结构化结果，**再**交给可视化技能渲染成一个 `<mavis-widget>` 仪表盘（KPI 卡 + 每日消耗柱状图 + 模型占比 + 可点击追问）。

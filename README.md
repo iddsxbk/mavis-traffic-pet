@@ -119,7 +119,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 ## ⚠️ 安装
 
 > **两个包不一样，别混**：市场版是仓库里 `tools/release/build-release.mjs` 打出来的**上架包**
-> （21 个文件：两个 Skill + 大头形象素材）；仓库源码本体还多带着右下角挂件（`dock/`）、
+> （24 个文件：两个 Skill + 大头形象素材）；仓库源码本体还多带着右下角挂件（`dock/`）、
 > 给宿主打补丁的扩展点（`tools/code-mod/`）和桌面桌宠（`appearance/` + `pages/pet/`）——
 > 这些第三方上架不支持，所以**不打进市场包**。要全都要，就装下面的完整包。
 
@@ -147,7 +147,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 | 文件 | 说明 | 下载 |
 | --- | --- | --- |
-| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.23.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.23.zip) |
+| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.24.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.24.zip) |
 | 补丁器启动器 | 只含打补丁那套东西，Code 更新后重打补丁用 | [mavis-traffic-pet-code-mod-launcher.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-code-mod-launcher.zip) |
 
 完整包解压出来就是插件本体（根目录直接是 `.minimax-plugin/plugin.json`），
@@ -185,6 +185,26 @@ tools\code-mod\apply.cmd
    安装路径会自动探测（非 Windows 平台未实测）。
 7. **不想打补丁？跳过 `apply.cmd` 也完全能用** —— 两个 Skill 直接可用，对话区卡片里也有大头，
    只是右下角没有那个挂件。补丁只影响「挂件」这一层。
+
+### 方式 C · 在 Code 里一键从 Git 仓库导入（不用 clone、不用改目录）
+
+Code 自带的「从 Git 仓库导入」直接认这个仓库：
+
+**装整个插件**
+
+1. 左侧栏「插件 · 技能」→ 右上角「创建 ∨」→ **从 Git 仓库导入**
+2. 仓库地址填 `https://github.com/iddsxbk/mavis-traffic-pet`
+3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.24`、2 个技能、来源提交号
+4. 点「导入」
+
+> ⚠️ 导入只装插件本体与 Skill；**右下角浮动挂件仍需打补丁**（方式 B 的 `apply.cmd`），
+> 因为那一步要改宿主的 `app.asar`。
+
+**只装技能（连插件本体都不要）**
+
+左侧栏「插件 · 技能」→ 切到「技能」标签 → 右上角「创建 ∨」→ **从 Git 仓库导入** → 同一地址。
+预览页会扫出 **2 个 SKILL.md** 候选（`mavis-usage-query`、`mavis-usage-query-visualizer`），
+勾选后可一次全选导入 —— 装出来的技能目录自带脚本，直接可用。
 
 ### 桌面桌宠怎么开
 
@@ -245,6 +265,7 @@ mavis-traffic-pet/
   assets/                         大头形象与三套表情 PNG
   scripts/query-usage.mjs         查询额度并写快照
   skills/                         两个 Skill：流量查询 + 用量可视化
+                                  （各自自带 scripts/query-usage.mjs，单装也能跑）
   appearance/appearance.json      外观声明（设置项、桌宠槽位，仅完整包）
   tools/code-mod/                 给 Code 打「插件浮动面板」扩展点的补丁器
   tools/byok/                     切到自有开放平台 API Key 的脚本

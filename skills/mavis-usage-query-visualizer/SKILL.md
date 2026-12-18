@@ -51,7 +51,7 @@ description: 把 Mavis 流量查询拿到的额度窗口与近 7 天每日 token
 
 ## 数据准备
 
-1. 跑 `node "<插件目录>/scripts/query-usage.mjs" --json` 拿额度窗口。
+1. 跑 `node "scripts/query-usage.mjs" --json` 拿额度窗口（路径相对本技能目录；独立技能形态请加 `--no-write`）。
 2. 加载宿主 `app-manage` 技能，调用 `usage_get` 工具拿 `usage.date_model_usage`。
 3. 取 `date_model_usage` 数组**最后 7 条**（按 `date` 升序，最新一天在末尾）。
 4. 按 `references/data-schema.json` 的口径归并：

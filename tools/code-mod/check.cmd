@@ -23,6 +23,7 @@ if not exist "%RUNNER%" (
 rem Node.js is optional: run-node.cmd falls back to the runtime inside MiniMax Code.
 echo ============================================================
 echo   Patch tool self check - no need to quit MiniMax Code
+echo   launcher v2 - no Node.js required (falls back to the MiniMax Code runtime)
 echo ============================================================
 echo.
 call "%RUNNER%" "%SCRIPT%" precheck

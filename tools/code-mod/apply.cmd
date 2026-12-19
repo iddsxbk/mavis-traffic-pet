@@ -23,6 +23,7 @@ if not exist "%RUNNER%" (
 rem Node.js is optional: run-node.cmd falls back to the runtime inside MiniMax Code.
 echo ============================================================
 echo   Mavis Traffic Pet - install the plugin floating panel hook
+echo   launcher v2 - no Node.js required (falls back to the MiniMax Code runtime)
 echo ============================================================
 echo.
 echo   1) repackage and verify all SHA256 digests (abort on mismatch)

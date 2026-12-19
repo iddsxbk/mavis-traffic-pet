@@ -3,7 +3,13 @@
   "themes": [],
   "fonts": [],
   "wallpapers": [],
-  "pages": [],
+  "pages": [
+    {
+      "slot": "pet",
+      "entry": "pages/pet/index.html",
+      "label": "Mavis 大头"
+    }
+  ],
   "settings": [
     {
       "key": "show-usage",

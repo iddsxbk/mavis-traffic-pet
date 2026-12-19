@@ -79,7 +79,7 @@ C:/Users/ONE/.minimax/plugins/mavis-traffic-pet/
 - `app.asar` 已打补丁（479,266,131 字节，「当前包带补丁：是」），备份 `app.asar.bak-20261217101855/102130/102946`
 - 17:19:48 重启过 Code；日志实锤：
   - `17:19:51 [plugin-dock] injected into window 2`（右下角挂件注入成功）
-  - `17:19:50 [PluginPet] shown + first-frame`（桌宠浮窗已渲染）
+  - `18:08:02 [PluginPet] closed reason=deselected`（**桌宠已按用户要求撤掉**，appearance 的 `pages` 恢复为空数组）
 - 桌宠快照已刷新：5h 13% / 周 13% / M 订阅正常 / 积分 1802 / 余额 ¥53.21
 - 宿主 appearance 缓存：`C:\Users\ONE\.minimax\v2\appearance-cache\b3e26bac3a5a1895\<内容摘要>\page-pet\`
 - 排障日志真实路径：**`C:\Users\ONE\.minimax\plugins\plugin-dock.log`**（不在插件目录里）
@@ -91,8 +91,8 @@ C:/Users/ONE/.minimax/plugins/mavis-traffic-pet/
 1. 把 **完整包**装到本地：`%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\`
    （完整包 zip 的**根层就是插件目录本身**：`.minimax-plugin/`、`dock/`、`pages/`、`tools/`…）
 2. 打补丁：本地跑免 Node 启动器的 `apply.cmd`
-   - 完整包里的 `appearance/appearance.json` **已预写 pet 槽位**，不用手工配
-3. 重开 Code → 右下角挂件 + 桌面右下角桌宠浮窗应该都出现
+   - 完整包里的 `appearance/appearance.json` 的 `pages` 是**空数组** —— 桌宠默认不挂载，桌面右下角干净
+3. 重开 Code → 右下角挂件应该出现（**桌宠不会出来**，这是用户明确要求的）
 4. 验证并把 `install-report.txt` 贴回新对话（安装器自动生成）
 
 **一键做法**（三个文件放同一目录、名字一字不差，然后双击 `install-pet.cmd`）：
@@ -168,7 +168,7 @@ C:/Users/ONE/.minimax/plugins/mavis-traffic-pet/
 | `[x] node not found` | 本机没装 Node | 用 v2 启动器（免 Node）；或装 Node.js |
 | `current package read failed: ENOENT` | Electron-as-node 没关 asar-aware fs | 加 `ELECTRON_NO_ASAR=1` |
 | 补丁后挂件仍不出现 | Code 升级换掉了 `app.asar` | `node patch-code.mjs status` 看「当前包带补丁」，是「否」就重跑 apply.cmd |
-| 桌宠浮窗没出来 | appearance 的 pet 槽位没生效 | 覆盖 `appearance/appearance.json` 后重启 Code |
+| 桌宠浮窗没出来 | 正常状态 —— 桌宠已按用户要求撤掉，`pages` 为空数组 | 想开才写 pet 槽位并重启 |
 | 桌宠气泡空白 | `pages/pet/usage.json` 没刷新 | `node scripts/query-usage-quota.mjs --write pages/pet/usage.json` |
 
 ---
@@ -203,7 +203,7 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 
 ## 10. 待办清单
 
-- [ ] **用户本地机器**：装完整包 → 跑 `install-pet.cmd` → 重开 Code → 验证挂件 + 桌宠 → 贴回 `install-report.txt`
+- [ ] **用户本地机器**：装完整包 → 跑 `install-pet.cmd` → 重开 Code → 验证右下角挂件 → 贴回 `install-report.txt`
 - [ ] **飞书**：盯 `PLUGIN-202612180425` 的 MR 审批结果（不主动轮询；有消息再动）
 - [ ] **飞书**：若被 AI 代码审查打回，逐条修意见 → **递增版本号** → 重新提交（记住：只挂 1 个附件）
 - [ ] **群帖**：用户已选「先不发」，等他主动提

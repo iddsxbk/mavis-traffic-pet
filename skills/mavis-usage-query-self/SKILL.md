@@ -106,13 +106,12 @@ Agent 自己退出等于自杀。所以**只能由用户本人执行**，Agent �
 
 > **仅完整包（GitHub 源码版）有**。市场安装版不含桌面桌宠 —— 第三方上架不支持 `appearance` 能力。
 
-`appearance/appearance.json` 的 `pages` 已经写好 pet 槽位
-（`[ { "slot": "pet", "entry": "pages/pet/index.html", "label": "Mavis 大头" } ]`），
-但**宿主不会自动挂载 `pet` 槽位**，所以桌面右下角还是不会自己冒出来。
+`appearance/appearance.json` 的 `pages` 目前为空数组，**桌面右下角因此不会出现任何东西**——没有图标、没有占位，跟没装过一样。
 开启要两步，缺一不可：
 
-1. 确认 `pages` 里是这个 pet 槽位（完整包已写好），然后重启 Code；
-2. 到宿主的插件外观设置里**手动选一次「Mavis 大头」这个 pet 槽位**。宿主只会自动挂载 `boot` 槽位，
+1. 把 `pages` 写成
+   `[ { "slot": "pet", "entry": "pages/pet/index.html", "label": "Mavis 大头" } ]`，然后重启 Code；
+2. 再到宿主的插件外观设置里**手动选一次「Mavis 大头」这个 pet 槽位**。宿主只会自动挂载 `boot` 槽位，
    `pet` 槽位不会自动选中。
 
 漏掉第 2 步，桌面上依然什么都没有：宿主要 `selections.pet` 里有记录，才会真正创建那个透明置顶小窗。

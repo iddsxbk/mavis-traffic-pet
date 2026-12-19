@@ -113,6 +113,28 @@ function dockWindow() {
   return null;
 }
 
+/**
+ * 在所有窗口里找挂件宿主窗口。
+ *
+ * 模块晚于窗口加载（例如插件改动触发宿主重新 require 本模块）时，
+ * browser-window-created 事件已经错过，光靠 dockWindowId 永远接不上；
+ * 这个兜底让轮询能直接扫现存窗口，避免重启 Code 才能恢复挂件。
+ */
+function findDockWindow() {
+  try {
+    const wins = electron.BrowserWindow.getAllWindows();
+    for (const w of wins) {
+      if (w && !w.isDestroyed() && isDockWindow(w)) { return w; }
+    }
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+/** 优先用记住的窗口 id，id 失效时回退到全窗口扫描。 */
+function currentDockWindow() {
+  return dockWindow() || findDockWindow();
+}
+
 function mimeFor(file) {
   const ext = path.extname(file).toLowerCase();
   if (ext === '.png') { return 'image/png'; }
@@ -364,7 +386,7 @@ async function refreshData() {
   const result = await runDataCommand(dock);
   if (!result) { return; }
   lastData = result.data || null;
-  const win = dockWindow();
+  const win = currentDockWindow();
   if (win) { pushData(win); }
 }
 
@@ -432,16 +454,16 @@ function start() {
     const changed = (found && (!dock || found.id !== dock.id)) || (!found && dock);
     if (changed) { dock = found; dockWindowId = null; }
     if (dock) {
-      const win = dockWindow();
+      const win = currentDockWindow();
       if (win) { attach(win); }
     }
   }, SCAN_INTERVAL_MS);
   pullTimer = setInterval(() => {
-    const win = dockWindow();
+    const win = currentDockWindow();
     if (win) { pullActions(win); }
   }, PULL_INTERVAL_MS);
   ensureTimer = setInterval(() => {
-    const win = dockWindow();
+    const win = currentDockWindow();
     if (win && dock) { ensureInjected(win); }
   }, ENSURE_INTERVAL_MS);
   electron.app.on('will-quit', () => {

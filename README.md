@@ -13,7 +13,7 @@
 > - **完整包**（本仓库）：在用量统计之外，额外带右下角浮动挂件、桌面桌宠，以及查 M Plan 额度窗口的自用技能。
 
 <!--MP-PENDING-->
-> **📌 插件市场版本已提交上架（submission_id：PLUGIN-202612180425，版本 1.21.27），正在等平台审核，暂时还搜不到。**
+> **📌 插件市场版本已提交上架（submission_id：PLUGIN-202612190427，版本 1.21.28），正在等平台审核，暂时还搜不到。**
 >
 > 如果你是从 GitHub 找过来的：**先别去市场里搜**，搜不到。现在直接看下面的[安装](#-安装)，
 > 从 GitHub 装完整包，三条命令就能把右下角那只大头挂上。
@@ -156,7 +156,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 | 文件 | 说明 | 下载 |
 | --- | --- | --- |
-| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.27.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.27.zip) |
+| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.28.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.28.zip) |
 | 补丁器启动器 | 只含打补丁那套东西，Code 更新后重打补丁用 | [mavis-traffic-pet-code-mod-launcher.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-code-mod-launcher.zip) |
 
 完整包解压出来就是插件本体（根目录直接是 `.minimax-plugin/plugin.json`），
@@ -203,7 +203,7 @@ Code 自带的「从 Git 仓库导入」直接认这个仓库：
 
 1. 左侧栏「插件 · 技能」→ 右上角「创建 ∨」→ **从 Git 仓库导入**
 2. 仓库地址填 `https://github.com/iddsxbk/mavis-traffic-pet`
-3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.27`、2 个技能、来源提交号
+3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.28`、2 个技能、来源提交号
 4. 点「导入」
 
 > ⚠️ 导入只装插件本体与 Skill；**右下角浮动挂件仍需打补丁**（方式 B 的 `apply.cmd`），

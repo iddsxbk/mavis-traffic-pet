@@ -369,9 +369,15 @@ function watchConfig() {
     const file = path.join(dataDirPath(), 'config.yaml');
     if (configWatcher) { try { configWatcher.close(); } catch (e) {} configWatcher = null; }
     if (!fs.existsSync(file)) { return; }
+    let debounceTimer = null;
     configWatcher = fs.watch(file, { persistent: false }, () => {
-      log('config changed, refreshing dock data');
-      refreshData();
+      // Code 启动时会连着触发好几次，去抖只刷一次，别把日志刷爆
+      if (debounceTimer) { clearTimeout(debounceTimer); }
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        log('config changed, refreshing dock data');
+        refreshData();
+      }, 300);
     });
     configWatcher.on('error', () => {
       configWatcher = null;

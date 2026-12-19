@@ -21,6 +21,11 @@
  *   node patch-code.mjs restore   # 回滚到最近的备份
  *   node patch-code.mjs verify    # 全量校验当前 app.asar
  *   node patch-code.mjs status    # 看当前状态
+ *
+ * 环境变量：
+ *   MINIMAX_CODE_RESOURCES=<resources 目录>      等价于 --resources=
+ *   MINIMAX_CODE_EXE=<MiniMax Code.exe 完整路径>   从它反推 resources 目录
+ *   MINIMAX_CODE_FORCE_APPLY=1                   跳过「等待 Code 退出」（包被占用时会干净失败）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,11 +38,46 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RES_OVERRIDE = (process.argv.slice(2).filter((a) => a.indexOf('--resources=') === 0).map((a) => a.slice('--resources='.length))[0]) || process.env.MINIMAX_CODE_RESOURCES || '';
 
+/**
+ * 从运行中的 Code 主进程反推安装目录，兼容任意自定义安装位置。
+ * 只认主进程（命令行里没有 --type= 的那个），排除 GPU / 渲染 / 崩溃处理等子进程。
+ */
+/** 找 powershell.exe 的绝对路径：PATH 被裁剪时（精简启动器/服务环境）也能调得动。 */
+function powershellPath() {
+  const root = process.env.SystemRoot || 'C:\\Windows';
+  const cands = [
+    path.join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    'powershell.exe'
+  ];
+  for (const c of cands) {
+    try { if (fs.existsSync(c)) { return c; } } catch (e) { }
+  }
+  return 'powershell';
+}
+
+function detectResourcesFromRunningApp() {
+  if (process.platform !== 'win32') { return ''; }
+  try {
+    const ps = "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'MiniMax Code*' -and $_.CommandLine -notlike '*--type=*' } | Select-Object -First 1 -ExpandProperty ExecutablePath";
+    const exe = String(execFileSync(powershellPath(), ['-NoProfile', '-NonInteractive', '-Command', ps],
+      { encoding: 'utf8', timeout: 20000, windowsHide: true })).trim();
+    if (!exe) { return ''; }
+    const dir = path.join(path.dirname(exe), 'resources');
+    return fs.existsSync(path.join(dir, 'app.asar')) ? dir : '';
+  } catch (e) { return ''; }
+}
+
 /** 候选安装目录：按平台猜；找不到就用 --resources / 环境变量手动指定。 */
 function candidateResources() {
   const home = os.homedir();
   const out = [];
   if (RES_OVERRIDE) { return [RES_OVERRIDE]; }   // 手动指定时只用它，不回退
+  // 运行中的宿主最准：直接从主进程可执行文件反推 resources
+  const live = detectResourcesFromRunningApp();
+  if (live) { out.unshift(live); }
+  // 也可以用环境变量直接给宿主可执行文件
+  const envExe = process.env.MINIMAX_CODE_EXE || '';
+  if (envExe) { out.unshift(path.join(path.dirname(envExe), 'resources')); }
   if (process.platform === 'win32') {
     const local = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
     const pf = process.env.ProgramFiles || '';
@@ -231,14 +271,24 @@ function integrityMatches(buf, integrity) {
 }
 
 function isAppRunning() {
+  if (process.env.MINIMAX_CODE_FORCE_APPLY === '1') { return false; }
   try {
     if (process.platform === 'win32') {
-      const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq ' + APP_IMAGE, '/NH'], { encoding: 'utf8', timeout: 8000, windowsHide: true });
-      return out.toLowerCase().indexOf('minimax code.exe') >= 0;
+      const ps = 'Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne ' + process.pid +
+        " -and $_.Name -like 'MiniMax Code*' -and $_.CommandLine -notlike '*--type=*' }" +
+        ' | Select-Object -First 1 -ExpandProperty ProcessId';
+      const out = execFileSync(powershellPath(), ['-NoProfile', '-NonInteractive', '-Command', ps],
+        { encoding: 'utf8', timeout: 20000, windowsHide: true });
+      return String(out).trim().length > 0;
     }
     const out = execFileSync('pgrep', ['-if', 'minimax.?code'], { encoding: 'utf8', timeout: 8000 });
     return String(out).trim().length > 0;
-  } catch (e) { return false; }
+  } catch (e) {
+    try {
+      const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq ' + APP_IMAGE, '/NH'], { encoding: 'utf8', timeout: 8000, windowsHide: true });
+      return out.toLowerCase().indexOf('minimax code.exe') >= 0;
+    } catch (e2) { return false; }
+  }
 }
 
 function buildHeaderBuffer(header) {
@@ -460,10 +510,16 @@ function all_count(header) { return listFiles(header).length; }
 function waitForExit(timeoutMs) {
   const limit = timeoutMs || 600000;
   const started = Date.now();
+  let nextPrint = 0;
   while (Date.now() - started < limit) {
     if (!isAppRunning()) { return true; }
-    say('  等待 MiniMax Code 退出……（也可以从托盘图标右键退出）');
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+    if (Date.now() >= nextPrint) {
+      const left = Math.ceil((limit - (Date.now() - started)) / 1000);
+      say('  还在等 MiniMax Code 退出...  剩余 ' + left + ' 秒');
+      say('     要从系统托盘图标右键 MiniMax Code -> 退出；只关窗口不算，托盘里还活着就退不掉。');
+      nextPrint = Date.now() + 10000;
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
   }
   return false;
 }
@@ -500,7 +556,8 @@ function install() {
   if (isAppRunning()) {
     say('检测到 MiniMax Code 还在运行，正在等待它退出……');
     if (!waitForExit()) {
-      say('超时：MiniMax Code 仍在运行，请重试。');
+      say('超时：Code 还在运行 —— 多半是只关掉了窗口，托盘里那个还活着。');
+    say('请从系统托盘图标右键 MiniMax Code -> 退出，然后重跑本脚本。');
       process.exit(5);
     }
   }
@@ -562,7 +619,8 @@ function restore() {
   if (isAppRunning()) {
     say('检测到 MiniMax Code 还在运行，正在等待它退出……');
     if (!waitForExit()) {
-      say('超时：MiniMax Code 仍在运行，请重试。');
+      say('超时：Code 还在运行 —— 多半是只关掉了窗口，托盘里那个还活着。');
+    say('请从系统托盘图标右键 MiniMax Code -> 退出，然后重跑本脚本。');
       process.exit(5);
     }
   }
@@ -637,7 +695,11 @@ async function apply() {
   await build();
   say('');
   say('[2/4] 等待 MiniMax Code 退出');
-  if (!waitForExit()) { say('超时：Code 还在运行，请重试。'); process.exit(8); }
+  if (!waitForExit()) {
+    say('超时：Code 还在运行 —— 多半是只关掉了窗口，托盘里那个还活着。');
+    say('请从系统托盘图标右键 MiniMax Code -> 退出，然后重跑本脚本。');
+    process.exit(8);
+  }
   say('  已退出。');
   say('');
   say('[3/4] 安装补丁');

@@ -252,11 +252,27 @@ https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traf
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/docs/HANDOVER.md
 ```
 
+### 用户本地机的确定落盘路径（跑完命令后就是这四个）
+
+```
+%USERPROFILE%\Downloads\mavis-dock\HANDOVER.md                         # 本交接文档
+%USERPROFILE%\Downloads\mavis-dock\install-pet.cmd                    # 一键安装器
+%USERPROFILE%\Downloads\mavis-dock\code-mod-launcher-v2-nodefree.zip  # 免 Node 补丁器
+%USERPROFILE%\Downloads\mavis-dock\mavis-traffic-pet-full-1.21.27.zip # 完整包
+%USERPROFILE%\Downloads\mavis-dock\install-report.txt                 # 装完自动生成，回贴用
+%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\                     # 插件最终安装位置
+```
+
+> 聊天里的附件芯片（「打开文件」按钮）指向的是**公司那台机器**的路径，本地打不开；
+> 一律用下面这条命令拉，路径才落在你自己电脑上。
+
 ### 本地机一条龙（PowerShell，整段复制粘贴）
 
 ```powershell
-$w = "$env:USERPROFILE\Downloads"
+$w = "$env:USERPROFILE\Downloads\mavis-dock"
 $r = "https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main"
+New-Item -ItemType Directory -Force -Path $w | Out-Null
+Invoke-WebRequest "$r/docs/HANDOVER.md" -OutFile "$w\HANDOVER.md"
 Invoke-WebRequest "$r/tools/installer/install-pet.cmd" -OutFile "$w\install-pet.cmd"
 Invoke-WebRequest "$r/dist/mavis-traffic-pet-code-mod-launcher.zip" -OutFile "$w\code-mod-launcher-v2-nodefree.zip"
 Invoke-WebRequest "$r/dist/mavis-traffic-pet-full-1.21.27.zip" -OutFile "$w\mavis-traffic-pet-full-1.21.27.zip"

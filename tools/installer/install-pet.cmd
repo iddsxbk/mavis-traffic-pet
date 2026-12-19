@@ -2,7 +2,9 @@
 chcp 65001 >nul
 setlocal
 set "HERE=%~dp0"
-set "PKG=%HERE%mavis-traffic-pet-full-1.21.27.zip"
+set "PKG="
+if exist "%HERE%mavis-traffic-pet-full-1.21.28.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.28.zip"
+if not defined PKG if exist "%HERE%mavis-traffic-pet-full-1.21.27.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.27.zip"
 set "LAUNCHER=%HERE%code-mod-launcher-v2-nodefree.zip"
 set "PLUGDIR=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet"
 set "WORK=%TEMP%\mavis-dock-launcher"
@@ -24,9 +26,9 @@ where node >>"%REPORT%" 2>&1
 if errorlevel 1 >>"%REPORT%" echo   not in PATH - will use MiniMax Code as the Node runtime
 >>"%REPORT%" echo.
 
-if not exist "%PKG%" (
-  echo [x] Missing file: mavis-traffic-pet-full-1.21.27.zip
-  >>"%REPORT%" echo [x] Missing file: mavis-traffic-pet-full-1.21.27.zip
+if not defined PKG (
+  echo [x] Missing file: mavis-traffic-pet-full-1.21.28.zip
+  >>"%REPORT%" echo [x] Missing file: mavis-traffic-pet-full-1.21.28.zip
   goto :fail
 )
 if not exist "%LAUNCHER%" (

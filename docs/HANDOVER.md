@@ -100,7 +100,7 @@ C:/Users/ONE/.minimax/plugins/mavis-traffic-pet/
 | 文件 | 说明 |
 |---|---|
 | `install-pet.cmd` | 一键安装器：装插件 → 解包补丁器 → 体检 → 打补丁 → 出报告 |
-| `mavis-traffic-pet-full-1.21.27.zip` | 完整包（ASCII 文件名） |
+| `mavis-traffic-pet-full-1.21.28.zip` | 完整包（ASCII 文件名） |
 | `code-mod-launcher-v2-nodefree.zip` | 免 Node 补丁器 v2 |
 | `appearance.json` | 备用：已有旧版插件时直接覆盖 `appearance\appearance.json` 补桌宠槽位 |
 
@@ -207,7 +207,37 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 - [ ] **飞书**：盯 `PLUGIN-202612180425` 的 MR 审批结果（不主动轮询；有消息再动）
 - [ ] **飞书**：若被 AI 代码审查打回，逐条修意见 → **递增版本号** → 重新提交（记住：只挂 1 个附件）
 - [ ] **群帖**：用户已选「先不发」，等他主动提
-- [ ] 可选：给 1.21.27 补 GitHub Release 二进制附件（当前用 dist 直链绕过）
+- [ ] 可选：给 1.21.28 补 GitHub Release 二进制附件（当前用 dist 直链绕过）
+
+---
+
+## 12. 1.21.28 更新（2026-12-19 18:5x，来自用户本地机的复现）
+
+用户本地机（Code 装在 `D:\AI\MiniMax Code`）跑补丁时复现了两个真 bug，已回流修复（commit `1a591b1`）：
+
+1. **`isAppRunning()` 按镜像名匹配 → 永远等不到退出**：
+   GPU / 渲染 / 崩溃处理这些 `--type=` 子进程没走干净就一直判「Code 还在运行」；
+   而补丁器自己是拿 `MiniMax Code.exe` 当 node 跑的（命令行里没有 `--type=`），会被当成宿主。
+   现在只认主进程（命令行里没有 `--type=` 的那个）并排除自身 PID。
+2. **安装目录写死默认路径**：本地机的 Code 不在 `%LOCALAPPDATA%\Programs`，探测不到。
+   新增「从运行中的 Code 主进程反推 `resources` 目录」，任意安装位置都能找到；
+   另支持 `MINIMAX_CODE_EXE` 环境变量直接给宿主 exe。
+
+顺手改进：
+
+- **powershell 改用绝对路径调用**（`%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`）——
+  PATH 被裁剪时（精简启动器 / 服务环境）也能调得动；
+- **等待提示 2 秒 → 10 秒**，超时文案改成「从系统托盘图标右键退出」（只关窗口不算）；
+- **新增 `MINIMAX_CODE_FORCE_APPLY=1`**：跳过等待直接换包（包被占用时干净失败并回滚）；
+- **挂件的 config 监听去抖**：Code 启动时 50 毫秒内重复触发 6 次的刷屏日志修掉了；
+- **启动器探测顺序**：PATH 里的 node → `MINIMAX_CODE_EXE` → 运行中的 Code 进程 → 默认路径。
+
+验证：把 PATH 砍到只剩 `C:\Windows\System32`、并把 `LOCALAPPDATA`/`ProgramFiles` 指到不存在的目录，
+补丁器依然能定位宿主并正确报出「Code 正在运行：是」。
+
+**版本状态**：仓库线已到 **1.21.28**；飞书在审快照仍是 **PLUGIN-202612180425（1.21.27）**，
+两个上架包逐条目比对**只有 `.minimax-plugin/plugin.json` 一个文件不同，且仅版本号** ——
+市场包内容零变化，**不需要重新提审**。
 
 ---
 
@@ -218,7 +248,7 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 ```
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\交接文档-给新对话.md
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\install-pet.cmd
-C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\mavis-traffic-pet-full-1.21.27.zip
+C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\mavis-traffic-pet-full-1.21.28.zip
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\code-mod-launcher-v2-nodefree.zip
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\appearance.json
 ```
@@ -247,7 +277,7 @@ C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\�
 ```
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/tools/installer/install-pet.cmd
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-code-mod-launcher.zip
-https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-full-1.21.27.zip
+https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-full-1.21.28.zip
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-marketplace-1.21.27.zip
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/docs/HANDOVER.md
 ```
@@ -258,7 +288,7 @@ https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/docs/HANDOVER.m
 %USERPROFILE%\Downloads\mavis-dock\HANDOVER.md                         # 本交接文档
 %USERPROFILE%\Downloads\mavis-dock\install-pet.cmd                    # 一键安装器
 %USERPROFILE%\Downloads\mavis-dock\code-mod-launcher-v2-nodefree.zip  # 免 Node 补丁器
-%USERPROFILE%\Downloads\mavis-dock\mavis-traffic-pet-full-1.21.27.zip # 完整包
+%USERPROFILE%\Downloads\mavis-dock\mavis-traffic-pet-full-1.21.28.zip # 完整包
 %USERPROFILE%\Downloads\mavis-dock\install-report.txt                 # 装完自动生成，回贴用
 %USERPROFILE%\.minimax\plugins\mavis-traffic-pet\                     # 插件最终安装位置
 ```
@@ -275,7 +305,7 @@ New-Item -ItemType Directory -Force -Path $w | Out-Null
 Invoke-WebRequest "$r/docs/HANDOVER.md" -OutFile "$w\HANDOVER.md"
 Invoke-WebRequest "$r/tools/installer/install-pet.cmd" -OutFile "$w\install-pet.cmd"
 Invoke-WebRequest "$r/dist/mavis-traffic-pet-code-mod-launcher.zip" -OutFile "$w\code-mod-launcher-v2-nodefree.zip"
-Invoke-WebRequest "$r/dist/mavis-traffic-pet-full-1.21.27.zip" -OutFile "$w\mavis-traffic-pet-full-1.21.27.zip"
+Invoke-WebRequest "$r/dist/mavis-traffic-pet-full-1.21.28.zip" -OutFile "$w\mavis-traffic-pet-full-1.21.28.zip"
 & "$w\install-pet.cmd"
 ```
 

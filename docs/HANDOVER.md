@@ -235,6 +235,19 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 验证：把 PATH 砍到只剩 `C:\Windows\System32`、并把 `LOCALAPPDATA`/`ProgramFiles` 指到不存在的目录，
 补丁器依然能定位宿主并正确报出「Code 正在运行：是」。
 
+### 用户本地机新踩的坑（并入排障清单）
+
+1. **只关窗口 ≠ 退出 Code**：点右上角 X 只是缩回托盘，宿主主进程还在 → 补丁一直等；
+   必须从**系统托盘图标右键 → 退出**。
+2. **`app.asar` 在 Code 运行时被锁**（`EBUSY`）：rename 不动，换包必须先退干净。
+3. **`tasklist` 按镜像名匹配会误判**（已修）：子进程没走干净就判「还在运行」；
+   补丁器自己也是 `MiniMax Code.exe`，也会被误判。
+4. **cmd 的 `echo` 行里 `>` 是重定向符**：`echo   ... -> 退出` 会把后面的中文当成文件名写出去。
+5. **独立启动的进程能活过父进程退出**：`Start-Process cmd /c ...` 起的等待窗口，
+   在 Code 退出后仍能继续完成换包 + 重启 Code。
+6. **PowerShell 5.1 没有 `< NUL` 重定向**，也没有 `&&`；读 UTF-8 文件要用 `Get-Content -Encoding utf8`。
+7. **`tools.write` 覆盖同 session 写过的文件仍会被拒**：覆盖前必须先 `read` 一次。
+
 **版本状态**：仓库线已到 **1.21.28**；飞书在审快照仍是 **PLUGIN-202612180425（1.21.27）**，
 两个上架包逐条目比对**只有 `.minimax-plugin/plugin.json` 一个文件不同，且仅版本号** ——
 市场包内容零变化，**不需要重新提审**。

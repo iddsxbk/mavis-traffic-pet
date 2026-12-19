@@ -11,12 +11,16 @@ if not exist "%SCRIPT%" (
   exit /b 1
 )
 for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo [x] node not found. Please install Node.js first.
+set "RUNNER=%~dp0run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%~dp0..\..\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" (
+  echo [x] run-node.cmd not found.
+  echo     Keep the whole tools\code-mod folder together.
   pause
   exit /b 1
 )
+rem Node.js is optional: run-node.cmd falls back to the runtime inside MiniMax Code.
 echo ============================================================
 echo   Rollback the MiniMax Code app.asar to its original state
 echo ============================================================
@@ -25,7 +29,7 @@ echo   1) verify the backup package
 echo   2) wait for MiniMax Code to quit
 echo   3) restore the original app.asar
 echo.
-node "%SCRIPT%" restore
+call "%RUNNER%" "%SCRIPT%" restore
 if errorlevel 1 (
   echo.
   echo [x] Failed. The backup package may be broken, send me the log.

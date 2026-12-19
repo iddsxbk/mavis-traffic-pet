@@ -11,12 +11,16 @@ if not exist "%SCRIPT%" (
   exit /b 1
 )
 for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo [x] node not found. Please install Node.js first.
+set "RUNNER=%~dp0run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%~dp0..\..\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" (
+  echo [x] run-node.cmd not found.
+  echo     Keep the whole tools\code-mod folder together.
   pause
   exit /b 1
 )
+rem Node.js is optional: run-node.cmd falls back to the runtime inside MiniMax Code.
 echo ============================================================
 echo   Mavis Traffic Pet - install the plugin floating panel hook
 echo ============================================================
@@ -28,7 +32,7 @@ echo   4) auto restart MiniMax Code
 echo.
 echo   Rollback anytime with restore.cmd
 echo.
-node "%SCRIPT%" apply
+call "%RUNNER%" "%SCRIPT%" apply
 if errorlevel 1 (
   echo.
   echo [x] Failed. Please send me the error output above.

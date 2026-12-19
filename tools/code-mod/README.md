@@ -36,9 +36,21 @@
 ## 用法
 
 ```
-apply.cmd     # 等 Code 退出 -> 打包 -> 安装 -> 自动重启 Code
-restore.cmd   # 等 Code 退出 -> 回滚到原始 app.asar -> 自动重启 Code
+apply.cmd       # 等 Code 退出 -> 打包 -> 安装 -> 自动重启 Code
+restore.cmd     # 等 Code 退出 -> 回滚到原始 app.asar -> 自动重启 Code
+check.cmd       # 体检：当前包 / 备份 / 基线 全量校验（不用退出 Code）
+verify.cmd      # 全量校验当前 app.asar
+run-install.cmd # 另开一个窗口跑 apply.cmd
 ```
+
+### 没装 Node.js 也能跑
+
+`run-node.cmd` 负责找运行时：**先用 PATH 里的 `node`，找不到就借 MiniMax Code 自带的 Electron**
+（`ELECTRON_RUN_AS_NODE=1`，并加 `ELECTRON_NO_ASAR=1` 关掉 Electron 那层 asar-aware 的 fs 补丁，
+否则它会把 `app.asar` 这个文件本身当成归档目录而读不到）。
+
+所以只要机器上装了 MiniMax Code，双击 `apply.cmd` 就能装，不用另外装 Node.js。
+借不到运行时才会提示去装 Node.js 或手工指定 `--resources`。
 
 命令行等价物：
 

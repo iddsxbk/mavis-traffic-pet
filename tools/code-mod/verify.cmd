@@ -11,16 +11,20 @@ if not exist "%SCRIPT%" (
   exit /b 1
 )
 for %%I in ("%SCRIPT%") do cd /d "%%~dpI"
-where node >nul 2>nul
-if errorlevel 1 (
-  echo [x] node not found. Please install Node.js first.
+set "RUNNER=%~dp0run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%~dp0..\..\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" set "RUNNER=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet\tools\code-mod\run-node.cmd"
+if not exist "%RUNNER%" (
+  echo [x] run-node.cmd not found.
+  echo     Keep the whole tools\code-mod folder together.
   pause
   exit /b 1
 )
+rem Node.js is optional: run-node.cmd falls back to the runtime inside MiniMax Code.
 echo ============================================================
 echo   Verify the installed app.asar against all SHA256 digests
 echo ============================================================
 echo.
-node "%SCRIPT%" verify
+call "%RUNNER%" "%SCRIPT%" verify
 echo.
 pause

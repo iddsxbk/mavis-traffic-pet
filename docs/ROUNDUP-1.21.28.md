@@ -349,6 +349,13 @@ Code 更新后补丁会失效（`app.asar` 被换回官方原版），重跑一�
 
 ### Agent 侧工具
 
+- **工具没注入 harness 时别硬刚**：2026-12-16 那次 `computer_*`（桌面操控）工具整个不在本会话的工具目录里
+  （`tool_search` 只返回 plugin_list / mcp_browser / plugin_set_enabled / app_update_check / section_list），
+  于是既点不了界面也截不了图。当时的绕行方案是**改走 文件 → 日志 → 内置浏览器**三条路，照样把问题定位完了。
+  需要桌面操控能力时，正确解法是**装/启用对应插件**（`computer-use` 官方插件「电脑操控」），而不是换 harness。
+  2026-12-24 复查：该插件已 enabled=true，42 个 `computer_*` 工具可被 `tool_search` 搜到，
+  `computer_app_list` 实测直接可用（companion 进程 `minimax-computer-use.exe` 起于 11:30:30）。
+
 - `tools.bash` 传 `timeout` 属性会被拒（只带 `command`）；长任务用 `run_in_background` + `task_output`。
 - `run_code` 内没有顶层 import/require、没有 setTimeout → 写 `.cjs` 再 `tools.bash` 跑。
 - `tools.write` 覆盖「本 session 写过但之后又被脚本改过」的文件也会被拒 → 先 `read`。

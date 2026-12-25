@@ -409,6 +409,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 
 ## 相关文档
 
+- MCode 模型路由与订阅计费配置修改记录：`docs/MCode模型路由与订阅配置修改记录.md`（脱敏版）
 - 补丁器细节：`tools/code-mod/README.md`
 - 上架包文案来源：`tools/release/README.market.md`
 - 可视化组件规范：`skills/mavis-usage-query-visualizer/references/`

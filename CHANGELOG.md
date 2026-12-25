@@ -2,6 +2,19 @@
 
 本文件记录面向用户的变更。版本号遵循 SemVer。
 
+## 1.21.29 · 完整包重打 + 修一键安装器（2026-12-25）
+
+- **只更新 GitHub 完整包，不重交飞书插件市场**：上架包内容与已上架的 1.21.28 逐条目 SHA256 比对**完全一致**
+  （`MARKETPLACE_FILES` 是固定白名单，不含 `docs/`；包内 `README.md` 被替换成市场版文案），
+  重交等于给市场推一份一模一样的快照，白搭一次 MR 审批。市场在售版本仍是 **1.21.28**（`PLUGIN-202612190427`）
+- **修一个真 bug**：已发布的 `mavis-traffic-pet-full-1.21.28.zip` 内置的 `tools/installer/install-pet.cmd`
+  硬编码找 `mavis-traffic-pet-full-1.21.27.zip` —— 修复提交（`5c1d450`）发生在 1.21.28 打包之后，没进包。
+  下 1.21.28 完整包的人跑一键安装会报 `Missing file` 直接失败。现在安装器按 1.21.29 → 1.21.28 → 1.21.27 依次找包
+- **补齐两份漏掉的文档**：`docs/ROUNDUP-1.21.28.md` 与 `docs/MCode-model-routing-billing-notes.md`（脱敏版）
+- 新增 `docs/MCode-model-routing-billing-notes.md`：MCode 模型路由与订阅计费配置修改记录
+  （修掉 3 处不准确 + 补当天复核结果；公开仓库版已脱敏余额 / 积分 / 额度百分比）
+- 补丁器启动器 `mavis-traffic-pet-code-mod-launcher.zip` 与仓库 `tools/code-mod/` 逐条目 SHA256 比对 **10/10 一致**，无需重打
+
 ## 1.21.28 · 飞书插件市场已正式上架（2026-12-21）
 
 - **市场状态：已发布**。提交号 `PLUGIN-202612190427`（版本 1.21.28，CN 区 · 桌面端）

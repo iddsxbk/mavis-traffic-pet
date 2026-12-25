@@ -3,9 +3,12 @@ chcp 65001 >nul
 setlocal
 set "HERE=%~dp0"
 set "PKG="
-if exist "%HERE%mavis-traffic-pet-full-1.21.28.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.28.zip"
+if exist "%HERE%mavis-traffic-pet-full-1.21.29.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.29.zip"
+if not defined PKG if exist "%HERE%mavis-traffic-pet-full-1.21.28.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.28.zip"
 if not defined PKG if exist "%HERE%mavis-traffic-pet-full-1.21.27.zip" set "PKG=%HERE%mavis-traffic-pet-full-1.21.27.zip"
-set "LAUNCHER=%HERE%code-mod-launcher-v2-nodefree.zip"
+set "LAUNCHER="
+if exist "%HERE%code-mod-launcher-v2-nodefree.zip" set "LAUNCHER=%HERE%code-mod-launcher-v2-nodefree.zip"
+if not defined LAUNCHER if exist "%HERE%mavis-traffic-pet-code-mod-launcher.zip" set "LAUNCHER=%HERE%mavis-traffic-pet-code-mod-launcher.zip"
 set "PLUGDIR=%USERPROFILE%\.minimax\plugins\mavis-traffic-pet"
 set "WORK=%TEMP%\mavis-dock-launcher"
 set "REPORT=%HERE%install-report.txt"
@@ -27,13 +30,13 @@ if errorlevel 1 >>"%REPORT%" echo   not in PATH - will use MiniMax Code as the N
 >>"%REPORT%" echo.
 
 if not defined PKG (
-  echo [x] Missing file: mavis-traffic-pet-full-1.21.28.zip
-  >>"%REPORT%" echo [x] Missing file: mavis-traffic-pet-full-1.21.28.zip
+  echo [x] Missing file: mavis-traffic-pet-full-1.21.29.zip / 1.21.28 / 1.21.27
+  >>"%REPORT%" echo [x] Missing file: mavis-traffic-pet-full-1.21.29.zip / 1.21.28 / 1.21.27
   goto :fail
 )
 if not exist "%LAUNCHER%" (
-  echo [x] Missing file: code-mod-launcher-v2-nodefree.zip
-  >>"%REPORT%" echo [x] Missing file: code-mod-launcher-v2-nodefree.zip
+  echo [x] Missing file: code-mod-launcher-v2-nodefree.zip or mavis-traffic-pet-code-mod-launcher.zip
+  >>"%REPORT%" echo [x] Missing file: code-mod-launcher-v2-nodefree.zip or mavis-traffic-pet-code-mod-launcher.zip
   goto :fail
 )
 

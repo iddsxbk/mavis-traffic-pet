@@ -156,7 +156,7 @@ M 订阅状态、积分余额、5 小时窗口与周窗口进度条，外加一�
 
 | 文件 | 说明 | 下载 |
 | --- | --- | --- |
-| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.28.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.28.zip) |
+| 完整包 | 两个 Skill + 右下角挂件 + 补丁器 + 桌面桌宠 | [mavis-traffic-pet-full-1.21.29.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-full-1.21.29.zip) |
 | 补丁器启动器 | 只含打补丁那套东西，Code 更新后重打补丁用 | [mavis-traffic-pet-code-mod-launcher.zip](https://github.com/iddsxbk/mavis-traffic-pet/raw/main/dist/mavis-traffic-pet-code-mod-launcher.zip) |
 
 完整包解压出来就是插件本体（根目录直接是 `.minimax-plugin/plugin.json`），
@@ -203,7 +203,7 @@ Code 自带的「从 Git 仓库导入」直接认这个仓库：
 
 1. 左侧栏「插件 · 技能」→ 右上角「创建 ∨」→ **从 Git 仓库导入**
 2. 仓库地址填 `https://github.com/iddsxbk/mavis-traffic-pet`
-3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.28`、2 个技能、来源提交号
+3. 点「预览」—— 会显示 `Mavis 流量桌宠 v1.21.29`、2 个技能、来源提交号
 4. 点「导入」
 
 > ⚠️ 导入只装插件本体与 Skill；**右下角浮动挂件仍需打补丁**（方式 B 的 `apply.cmd`），
@@ -409,7 +409,7 @@ node tools\release\build-release.mjs full        # 只生成完整包
 
 ## 相关文档
 
-- MCode 模型路由与订阅计费配置修改记录：`docs/MCode模型路由与订阅配置修改记录.md`（脱敏版）
+- MCode 模型路由与订阅计费配置修改记录：`docs/MCode-model-routing-billing-notes.md`（脱敏版）
 - 补丁器细节：`tools/code-mod/README.md`
 - 上架包文案来源：`tools/release/README.market.md`
 - 可视化组件规范：`skills/mavis-usage-query-visualizer/references/`

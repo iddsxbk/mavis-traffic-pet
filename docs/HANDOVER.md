@@ -2,15 +2,15 @@
 
 > 生成时间：2026-12-19 17:45（公司机器 DESKTOP-EFDUMG1）
 > 用途：把这段对话的上下文一次性带到新对话。新对话在**用户自己的电脑**上操作。
-> 插件名：Mavis 流量桌宠 · 仓库 `iddsxbk/mavis-traffic-pet` · 版本 **1.21.28**
+> 插件名：Mavis 流量桌宠 · 仓库 `iddsxbk/mavis-traffic-pet` · 版本 **1.21.29**
 > 整轮整合纪要（1.21.25→1.21.28 全过程 + 资源清单 + 踩坑）：`docs/ROUNDUP-1.21.28.md`
 
 ---
 
 ## 0. 一句话现状
 
-插件本体已到 **1.21.28**，飞书市场提交 **PLUGIN-202612190427（1.21.28）已正式上架**（2026-12-21），
-GitHub Release **v1.21.27 已发布**。上架包内容与 1.21.27 逐条目 SHA256 比对**只有版本号一处不同**。
+插件本体已到 **1.21.29**（完整包重打，GitHub 线），飞书市场提交 **PLUGIN-202612190427（1.21.28）已正式上架**（2026-12-21），
+GitHub Release **v1.21.27 已发布**。**1.21.29 只动 GitHub 完整包，不重交市场**：上架包内容与已上架的 1.21.28 逐条目 SHA256 比对**完全一致**。
 **公司那台电脑上挂件 + 桌面桌宠都已跑起来并验证过**；**用户自己的电脑上还没装、没打补丁**，这是当前唯一主线待办。
 
 ---
@@ -106,7 +106,7 @@ C:/Users/ONE/.minimax/plugins/mavis-traffic-pet/
 | 文件 | 说明 |
 |---|---|
 | `install-pet.cmd` | 一键安装器：装插件 → 解包补丁器 → 体检 → 打补丁 → 出报告 |
-| `mavis-traffic-pet-full-1.21.28.zip` | 完整包（ASCII 文件名） |
+| `mavis-traffic-pet-full-1.21.29.zip` | 完整包（ASCII 文件名） |
 | `code-mod-launcher-v2-nodefree.zip` | 免 Node 补丁器 v2 |
 | `appearance.json` | 备用：已有旧版插件时直接覆盖 `appearance\appearance.json` 补桌宠槽位 |
 
@@ -254,7 +254,7 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 6. **PowerShell 5.1 没有 `< NUL` 重定向**，也没有 `&&`；读 UTF-8 文件要用 `Get-Content -Encoding utf8`。
 7. **`tools.write` 覆盖同 session 写过的文件仍会被拒**：覆盖前必须先 `read` 一次。
 
-**版本状态**：仓库线 **1.21.28**；飞书在审快照已换成 **PLUGIN-202612190427（1.21.28）**，
+**版本状态**：仓库线 **1.21.29**（仅完整包重打）；飞书在审快照仍是 **PLUGIN-202612190427（1.21.28）**，
 两个上架包逐条目比对**只有 `.minimax-plugin/plugin.json` 一个文件不同，且仅版本号** ——
 市场包内容零变化，但换包必须递增版本号重交，**已重交（2026-12-19 19:57 受理）→ 2026-12-21 已正式上架**。
 
@@ -267,7 +267,7 @@ git -C "<plugin>" add -A; git -C "<plugin>" commit -m "..."; git -C "<plugin>" p
 ```
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\交接文档-给新对话.md
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\install-pet.cmd
-C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\mavis-traffic-pet-full-1.21.28.zip
+C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\mavis-traffic-pet-full-1.21.29.zip
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\code-mod-launcher-v2-nodefree.zip
 C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\交付给你\appearance.json
 ```
@@ -296,7 +296,7 @@ C:\Users\ONE\.minimax\sessions\mvs_70335650a6ac4519ba293b249de935c3\workspace\�
 ```
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/tools/installer/install-pet.cmd
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-code-mod-launcher.zip
-https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-full-1.21.28.zip
+https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-full-1.21.29.zip
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/dist/mavis-traffic-pet-marketplace-1.21.27.zip
 https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/docs/HANDOVER.md
 ```
@@ -307,7 +307,7 @@ https://raw.githubusercontent.com/iddsxbk/mavis-traffic-pet/main/docs/HANDOVER.m
 %USERPROFILE%\Downloads\mavis-dock\HANDOVER.md                         # 本交接文档
 %USERPROFILE%\Downloads\mavis-dock\install-pet.cmd                    # 一键安装器
 %USERPROFILE%\Downloads\mavis-dock\code-mod-launcher-v2-nodefree.zip  # 免 Node 补丁器
-%USERPROFILE%\Downloads\mavis-dock\mavis-traffic-pet-full-1.21.28.zip # 完整包
+%USERPROFILE%\Downloads\mavis-dock\mavis-traffic-pet-full-1.21.29.zip # 完整包
 %USERPROFILE%\Downloads\mavis-dock\install-report.txt                 # 装完自动生成，回贴用
 %USERPROFILE%\.minimax\plugins\mavis-traffic-pet\                     # 插件最终安装位置
 ```
@@ -324,7 +324,7 @@ New-Item -ItemType Directory -Force -Path $w | Out-Null
 Invoke-WebRequest "$r/docs/HANDOVER.md" -OutFile "$w\HANDOVER.md"
 Invoke-WebRequest "$r/tools/installer/install-pet.cmd" -OutFile "$w\install-pet.cmd"
 Invoke-WebRequest "$r/dist/mavis-traffic-pet-code-mod-launcher.zip" -OutFile "$w\code-mod-launcher-v2-nodefree.zip"
-Invoke-WebRequest "$r/dist/mavis-traffic-pet-full-1.21.28.zip" -OutFile "$w\mavis-traffic-pet-full-1.21.28.zip"
+Invoke-WebRequest "$r/dist/mavis-traffic-pet-full-1.21.29.zip" -OutFile "$w\mavis-traffic-pet-full-1.21.29.zip"
 & "$w\install-pet.cmd"
 ```
 

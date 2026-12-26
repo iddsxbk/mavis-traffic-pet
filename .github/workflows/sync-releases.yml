@@ -16,6 +16,8 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Create or update releases
         uses: actions/github-script@v7
         with:
@@ -26,8 +28,15 @@ jobs:
             const DIR = path.join(process.env.GITHUB_WORKSPACE, 'release-notes');
             const { owner, repo } = context.repo;
 
-            for (const file of fs.readdirSync(DIR).sort()) {
-              if (!file.endsWith('.md')) continue;
+            if (!fs.existsSync(DIR)) {
+              core.setFailed('release-notes/ not found in workspace');
+              return;
+            }
+
+            const files = fs.readdirSync(DIR).filter(f => f.endsWith('.md')).sort();
+            core.info('notes files: ' + files.join(', '));
+
+            for (const file of files) {
               const tag = file.replace(/\.md$/, '');
               const raw = fs.readFileSync(path.join(DIR, file), 'utf8');
               const lines = raw.split('\n');

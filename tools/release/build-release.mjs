@@ -157,7 +157,7 @@ function inspectZip(buf) {
 function walk(dir, base, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const rel = base ? base + '/' + e.name : e.name;
-    if (rel === 'release' || rel === 'tools/release' || rel === 'dist' || rel === '.git' || rel === '.gitignore' || rel === '.gitattributes' || rel === 'dock/preview.html' || rel === 'tools/code-mod/install.log') continue;
+    if (rel === 'release' || rel === 'tools/release' || rel === 'dist' || rel === '.git' || rel === '.gitignore' || rel === '.gitattributes' || rel === 'dock/preview.html' || rel === 'tools/code-mod/install.log' || rel === 'release-notes' || rel === '.github') continue;
     const abs = path.join(dir, e.name);
     if (e.isDirectory()) walk(abs, rel, out); else out.push(rel);
   }
